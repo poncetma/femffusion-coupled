@@ -8,3 +8,4 @@ To compile:
 
 `make -j`
 
+There is NO WARRANTY.
