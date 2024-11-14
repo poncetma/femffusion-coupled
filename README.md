@@ -3,6 +3,8 @@ Unofficial fork of FEMFFUSION based on the Github release, featuring in-memory c
 Includes an example of FEMFFUSION coupled to an OpenFOAM conduction solver (simplified KRUSTY model). 
 
 To compile: 
+
 `cmake .`
+
 `make -j`
 
