@@ -1,0 +1,134 @@
+
+      ___  ___  _   _  ___  ___  _ _  __  _  _  _  _ 
+     | __|| __|| \_/ || __|| __|| | |/ _|| |/ \| \| |
+     | _| | _| | \_/ || _| | _| | U |\_ \| ( o ) \\ |
+     |_|  |___||_| |_||_|  |_|  |___||__/|_|\_/|_|\_|
+
+                  VERSION   1.0               
+
+The Eigenvalues are: 
+1.126778e-01 
+
+ 
+Problem File: custom_3D_cavity_unstructured/3D-cavity.prm
+CPU Time: 3.7500e-01 
+Equations: DIFFUSION
+Global Refinements: 0 
+Degree of FE: 1 
+DoFs per Group: 3576 
+Total DoFs: 28608 
+Number of active cells: 2262 
+Mesh Size: 1 1 2 
+ 
+
+ 
+Neutron Power
+Plane 1
+ 1.000000e+00 
+Plane 2
+ 1.000000e+00 
+
+
+Axial power distribution:
+1.000000e+00 
+1.000000e+00 
+
+ 
+Group 1 flux
+Plane 1
+ 2.545145e+01 
+Plane 2
+ 2.545145e+01 
+
+
+Group 1  axial flux distribution:
+0.000000e+00 
+0.000000e+00 
+
+ 
+Group 2 flux
+Plane 1
+ 3.777334e+01 
+Plane 2
+ 3.777334e+01 
+
+
+Group 2  axial flux distribution:
+0.000000e+00 
+0.000000e+00 
+
+ 
+Group 3 flux
+Plane 1
+ 1.002535e+00 
+Plane 2
+ 1.002535e+00 
+
+
+Group 3  axial flux distribution:
+0.000000e+00 
+0.000000e+00 
+
+ 
+Group 4 flux
+Plane 1
+ 3.016999e-02 
+Plane 2
+ 3.016999e-02 
+
+
+Group 4  axial flux distribution:
+0.000000e+00 
+0.000000e+00 
+
+ 
+Group 5 flux
+Plane 1
+ 2.119570e-03 
+Plane 2
+ 2.119570e-03 
+
+
+Group 5  axial flux distribution:
+0.000000e+00 
+0.000000e+00 
+
+ 
+Group 6 flux
+Plane 1
+ 3.360315e-04 
+Plane 2
+ 3.360315e-04 
+
+
+Group 6  axial flux distribution:
+0.000000e+00 
+0.000000e+00 
+
+ 
+Group 7 flux
+Plane 1
+ 4.900219e-05 
+Plane 2
+ 4.900219e-05 
+
+
+Group 7  axial flux distribution:
+0.000000e+00 
+0.000000e+00 
+
+ 
+Group 8 flux
+Plane 1
+ 3.348916e-06 
+Plane 2
+ 3.348916e-06 
+
+
+Group 8  axial flux distribution:
+0.000000e+00 
+0.000000e+00 
+
+ 
+
+

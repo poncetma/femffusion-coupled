@@ -1,0 +1,96 @@
+#  Unstructured 5x5 assembly with fuel 
+# ---------------------------------------------------------------------------
+
+# Dimension of the problem (1, 2 or 3)
+# Now increasing the dimensions to 3 while keeping the 2D mesh——implying an extrusion
+set Dimension           = 3 
+
+# Number of eigenvalues
+set N_Eigenvalues       = 1
+
+# Explicitly set the transport approximation (Diffusion | SPN). Note that I haven't done the extrusion port for SPN yet!
+set Transport_Appr       = Diffusion
+#set N_SPN                = 1
+
+#
+# OUTPUT
+# true/false - Print the grid in .eps
+set Print_Grid_Flag     = false
+
+# true/false - Make a .vtk file with the output
+set Output_Flag         = true
+
+# Filename where will be written the output
+set Output_Filename     = custom_3D_cavity_unstructured_transient/3D-cavity.out
+
+#
+# MESH PARAMETERS
+# default is 0 
+set N_Refinements       = 0
+
+# Finite element Degree
+set FE_Degree           = 1
+
+#
+# GEOMETRY
+# Grid Type, Rectangular, Hexagonal or Unstructured
+set Geometry_Type       = Unstructured
+
+#I don't really understand what this line does. Something to do with setting the cross-sections? 
+# Number of cells per dimension
+#Now adding a cell in the 3rd dimension 
+#Try adding multiple cells instead of just 1—perhaps important for the axial BC.
+	
+set Mesh_Size           = 1 1 5
+
+# Pitch of the cells in x dimension - FAKE
+set Cell_Pitch_x        = 1* 30.0
+# Pitch of the cells in y dimension - FAKE
+set Cell_Pitch_y        = 1* 30.0
+# Pitch of the cells in z dimension
+#Make it the same height as the width and length of the 2D cavity.
+set Cell_Pitch_z        = 5* 6.0
+ 
+
+# ".msh File where it is the 2d mesh
+set Mesh_Filename       = custom_3D_cavity_unstructured_transient/2D-cavity.msh
+
+# Boundary Conditions  (0 = ZeroFlux) (1  ZeroCurrent) (2 Vacuum)
+set Boundary_Conditions = 2 2 2 2 
+
+# Set the format of XSs
+set XSEC_Type           = XML
+
+# Filename where it is stored the material cross section
+set XSECS_Filename      = custom_3D_cavity_unstructured_transient/3D_cavity_xsec.xml
+
+# Set the number of neutron energy groups defined in the calculation.
+set Energy_Groups       = 8
+
+
+# SOLVER
+# Solver Type (power_it | slepc_2g | slepc_7g)
+set Solver_Type         = power_it
+
+# true/false - Use FE_Degree=1 Initialization
+set P_Init              = false
+
+# Set the tolerance of the eigenvalue solver. Set it really high for now.
+set EPS_Tolerance           = 1e-3
+
+
+#!! Transient settings
+set Transient		= true
+
+# Delta time of the iteration
+set Time_Delta          = 0.0025
+# Final time of the computation
+set Time_End            = 10.0
+set Out_Interval = 1
+
+set Distributed_Time_Scheme = Semi-Implicit-Euler
+
+# INESTABILITY
+# Distribution of the instability: Flux_Distributed or Single_Material or Rods
+set Type_Perturbation = Null
+#set Type_Perturbation   = C5G7-TD1.1

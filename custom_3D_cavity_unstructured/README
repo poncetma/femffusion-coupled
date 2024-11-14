@@ -1,0 +1,3 @@
+Take the mesh from ~/mesh/gmsh/2D-cavity
+
+This is a test of a custom unstructured mesh-based geometry in FEMFFUSION, with the hope of repeating the preCICE coupling that was done with 2D-C5G7-TD.

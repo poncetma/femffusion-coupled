@@ -1,0 +1,24 @@
+// Print relevant input parameters
+ Problem_File: custom_3D_krusty_unstructured_transient/3D-krusty-hole.prm
+ N_FE_Degree: 1
+ N_Dofs: 7748
+ Matrix-free type: 0
+ Solver_Type: bifpam
+ EPS_Tolerance: 0.001
+ KSP_Tolerance: 1e-09
+
+// Specific Solver options
+ Preconditioner type: gs-cgilu
+ Dimension Krylov: 4
+// Performance solver
+ Outer Iterations: 2
+ Inner Iterations: 0
+ Matrix-vector multiplications: 10
+ Applications of preconditioner: 8
+
+// Convergence history
+Vector Time: 3.125000e-01 6.875000e-01 1.046875e+00 
+ 
+Vector Residual: 1.310392e+00 5.604005e-03 3.226217e-04 
+ 
+CPU Time: 1.047e+00 

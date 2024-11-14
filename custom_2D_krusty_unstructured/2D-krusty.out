@@ -1,0 +1,38 @@
+
+      ___  ___  _   _  ___  ___  _ _  __  _  _  _  _ 
+     | __|| __|| \_/ || __|| __|| | |/ _|| |/ \| \| |
+     | _| | _| | \_/ || _| | _| | U |\_ \| ( o ) \\ |
+     |_|  |___||_| |_||_|  |_|  |___||__/|_|\_/|_|\_|
+
+                  VERSION   1.0               
+
+The Eigenvalues are: 
+9.768732e-01 
+
+ 
+Problem File: custom_2D_krusty_unstructured/2D-krusty.prm
+CPU Time: 1.0938e-01 
+Equations: DIFFUSION
+Global Refinements: 0 
+Degree of FE: 1 
+DoFs per Group: 2132 
+Total DoFs: 4264 
+Number of active cells: 2043 
+Mesh Size: 1 1 1 
+ 
+
+ 
+Neutron Power
+ 1.000000e+00 
+
+
+Group 1 flux
+ 7.024081e+00 
+
+
+Group 2 flux
+ 2.744651e+00 
+
+
+
+

@@ -1,0 +1,75 @@
+#  Unstructured 5x5 assembly with fuel 
+# ---------------------------------------------------------------------------
+
+# Dimension of the problem (1, 2 or 3)
+set Dimension           = 3
+
+# Number of eigenvalues
+set N_Eigenvalues       = 1
+
+# Explicitly set the transport approximation (Diffusion | SPN). Note that I haven't done the extrusion port for SPN yet!
+set Transport_Appr       = Diffusion
+#
+# OUTPUT
+# true/false - Print the grid in .eps
+set Print_Grid_Flag     = true
+
+# true/false - Make a .vtk file with the output
+set Output_Flag         = true
+
+# Filename where will be written the output
+set Output_Filename     = custom_3D_krusty_unstructured/3D-krusty-hole.out
+
+#
+# MESH PARAMETERS
+# default is 0 
+set N_Refinements       = 0
+
+# Finite element Degree
+set FE_Degree           = 1
+
+#
+# GEOMETRY
+# Grid Type, Rectangular, Hexagonal or Unstructured
+set Geometry_Type       = Unstructured
+
+#I don't really understand what this line does. Something to do with setting the cross-sections? 
+# Number of cells per dimension 
+set Mesh_Size           = 1 1 5
+
+# Pitch of the cells in x dimension - FAKE
+set Cell_Pitch_x        = 1* 30.0
+# Pitch of the cells in y dimension - FAKE
+set Cell_Pitch_y        = 1* 30.0
+# Pitch of the cells in z dimension
+#Make it (roughly) same height as the real KRUSTY reactor: 25.00122 cm
+set Cell_Pitch_z        = 5* 5.0
+
+# ".msh File where it is the 2d mesh
+set Mesh_Filename       = custom_3D_krusty_unstructured/2D-krusty-hole.msh
+
+# Boundary Conditions  (0 = ZeroFlux) (1  ZeroCurrent) (2 Vacuum)
+set Boundary_Conditions = 0 3 3 2 
+
+#Albedo factors seem to be defined as 1 minus the actual albedo/reflectivity. 
+#Should only define as many factors as there are albedo BCs.
+set Albedo_Factors = 1.0 0.2 
+
+# Set the format of XSs
+set XSEC_Type           = XML
+
+# Filename where it is stored the material cross section
+set XSECS_Filename      = custom_3D_krusty_unstructured/3D_krusty_xsec.xml
+
+# Set the number of neutron energy groups defined in the calculation.
+set Energy_Groups       = 8
+
+# SOLVER
+# Solver Type (power_it | slepc_2g | slepc_7g)
+set Solver_Type         = power_it
+
+# true/false - Use FE_Degree=1 Initialization
+set P_Init              = false
+
+# Set the tolerance of the eigenvalue solver. Set it really high for now.
+set EPS_Tolerance           = 1e-3

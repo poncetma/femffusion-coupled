@@ -1,0 +1,22 @@
+// Print relevant input parameters
+ Problem_File: custom_3D_cavity_unstructured_transient/3D-cavity.prm
+ N_FE_Degree: 1
+ N_Dofs: 7152
+ Matrix-free type: 0
+ Solver_Type: power_it
+ EPS_Tolerance: 0.001
+ KSP_Tolerance: 1e-09
+
+// Specific Solver options
+// Performance solver
+ Outer Iterations: 5
+ Inner Iterations: 514
+ Matrix-vector multiplications: 0
+ Applications of preconditioner: 0
+
+// Convergence history
+Vector Time: 
+ 
+Vector Residual: 
+ 
+CPU Time: 6.719e-01 

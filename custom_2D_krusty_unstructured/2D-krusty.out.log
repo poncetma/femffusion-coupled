@@ -1,0 +1,22 @@
+// Print relevant input parameters
+ Problem_File: custom_2D_krusty_unstructured/2D-krusty.prm
+ N_FE_Degree: 1
+ N_Dofs: 2132
+ Matrix-free type: 0
+ Solver_Type: power_it
+ EPS_Tolerance: 1e-07
+ KSP_Tolerance: 1e-09
+
+// Specific Solver options
+// Performance solver
+ Outer Iterations: 17
+ Inner Iterations: 917
+ Matrix-vector multiplications: 0
+ Applications of preconditioner: 0
+
+// Convergence history
+Vector Time: 
+ 
+Vector Residual: 
+ 
+CPU Time: 1.094e-01 
