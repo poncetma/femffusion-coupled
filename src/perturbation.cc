@@ -730,7 +730,7 @@ template <int dim>
   {
     materials.modify_xsec_c5g7_td11(sim_time);
   }
-
+  
 /**
  * @brief
  */
@@ -741,6 +741,35 @@ template <int dim>
     if (sim_time > 0.0)
       materials.change_mat_value(mat_changing);
 
+  }
+
+/**
+ * @brief Apply simple temperature feedback (assuming one region sharing all group constants)
+ */
+template <int dim>
+  void Perturbation<dim>::apply_temp_feedback (double avg_temperature) //Don't need to pass in the sim_time as it's an autonomous feedback
+  {
+	//Compute the new XSs based on the avg temperature passed in, relative to the baseline
+	//Copying from the modify_xsec() function below, used for perturbations
+	std::vector<double> new_xsec(n_groups);
+	//std::vector<std::vector<double>> new_xsec_all(4,std::vector<double>(n_groups));
+	
+	double nominal_temperature = 800.0; //ought to be automaticlly obtained from somewhere, e.g. input file
+	xs_pert_name = "sigma_f"; //Normally, this would be read from the input file for a perturbation 
+	
+	//There is no mat_chan vector describing the materials to be changed, as there is below. 
+	//We will just apply a blanket perturbation to fission XSs as a function of the temperature
+	for (int nmat = 0; nmat < static_cast<int>( materials.get_n_mats() ); nmat++)
+	{	
+		for (unsigned int ng = 0; ng < n_groups; ng++)
+		{
+			new_xsec[ng] =	xsec_init[ng][nmat]
+			//let (-0.01*xsec_init) be the slope of the linear interpolation, for now
+			+ (-0.01*xsec_init[ng][nmat])*(avg_temperature-nominal_temperature);		
+		}		
+		
+		materials.modify_xsec(xs_pert_name, nmat, new_xsec);
+	}
   }
 
 /**

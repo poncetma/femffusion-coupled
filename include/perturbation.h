@@ -108,6 +108,8 @@ template <int dim>
     void move_th (double sim_time);
 
     void step_change_material (double sim_time);
+	
+	void apply_temp_feedback (double avg_temperature);
 
     void modify_xsec (double sim_time,
     		std::vector<int> mat_chan);

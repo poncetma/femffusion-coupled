@@ -99,8 +99,10 @@ namespace Parameters
     std::string mesh_name        = "FF-Mesh";
     std::string read_data_name   = "Temperature";	
     std::string write_data_name  = "PowerShape";
+	//Add a config variable to determine if FEMFFUSION needs to read the temperature
+	std::string		read_data_flag = "false"; 
     
-    bool        data_consistent  = true;
+    //bool        data_consistent  = true;
 
     void
     add_output_parameters(ParameterHandler &prm_precice);

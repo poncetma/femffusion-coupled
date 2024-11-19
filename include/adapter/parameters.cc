@@ -160,13 +160,18 @@ namespace Parameters
 
       prm_precice.add_parameter("Read data name",
                         read_data_name,
-                        "Name of the read data in the precice-config.xml file",
+                        "Read data name",
                         Patterns::Anything());
 
       prm_precice.add_parameter("Write data name",
                         write_data_name,
                         "Write data name",
                         Patterns::Anything());
+						
+	  prm_precice.add_parameter("Read data flag",
+						read_data_flag,
+						"Read data flag", 
+						Patterns::Selection("true|false"));
 	/*
       prm_precice.add_parameter("Flap location",
                         flap_location,
@@ -193,7 +198,8 @@ namespace Parameters
     //lambda = 2 * mu * nu / (1 - 2 * nu);
 
     // Look at the specific type of read data
-    if ((read_data_name.find("Temperature") == 0))
+    /*
+	if ((read_data_name.find("Temperature") == 0))
       data_consistent = true;
     else if ((read_data_name.find("PowerShape") == 0))
       data_consistent = false;
@@ -202,7 +208,8 @@ namespace Parameters
         false,
         ExcMessage(
           "Unknown read data type. Please use names that match the ones used in parameters.cc"));
-
+	*/
+	
     // Optional, if we want to print all parameters in the beginning of the
     // simulation
     //      prm_precice.print_parameters(std::cout,ParameterHandler::Text);

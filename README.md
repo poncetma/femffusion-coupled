@@ -8,4 +8,6 @@ To compile:
 
 `make -j`
 
+Must use version 9.3.2 of deal.II. 
+
 There is NO WARRANTY.

@@ -260,6 +260,9 @@ template <int dim, int n_fe_degree>
 	//hardcode the name of the parameters file, for now
 	const std::string parameter_file = "precice-parameters.prm";
 	
+	//add the avg temperature variable
+	double avg_temperature;
+	
     private:	
 	
 	//Also need to define the parameters object that's passed into the Adapter constructor

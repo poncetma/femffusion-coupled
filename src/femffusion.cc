@@ -230,8 +230,9 @@ void prm_declare_entries (ParameterHandler &prm)
     "Time Scheme used to solve the distributed time equation");
   prm.declare_entry("Type_Perturbation", "None",
     Patterns::Selection(
+	//Added selections: None, Temperature_Feedback
       "Flux_Distributed | Single_Material | Out_Of_Phase | Ramp_Two_Mats | Step_Change_Material "
-      "| Rods | AECL | Mechanical_Vibration | Read_XS_File | Read_XML_File | C5G7-TD1.1 | Null |None"),
+      "| Rods | AECL | Mechanical_Vibration | Read_XS_File | Read_XML_File | C5G7-TD1.1 | Null | Temperature_Feedback |None"),
     "Distribution of the instability: Flux_Distributed or Single_Material");
   prm.declare_entry("Perturbation_Function", "Constant",
     Patterns::Selection("Constant | Ramp | Sinus | Ramp_hex | Noise_7g "),
@@ -402,7 +403,7 @@ int main (int argc,
       bool noise = prm.get_bool("Noise_Calculation");
 
       // Get ROM Calculation
-      bool rom_transient = prm.get_bool("ROM_Transient");
+      //bool rom_transient = prm.get_bool("ROM_Transient");
 
       AssertRelease(dim >= 0 and dim <= 3,
         "Spatial dimension not valid,  dim = " + num_to_str(dim));

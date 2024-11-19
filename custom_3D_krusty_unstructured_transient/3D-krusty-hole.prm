@@ -37,7 +37,7 @@ set Geometry_Type       = Unstructured
 # Number of cells per dimension 
 #NB! The number of cells used in z corresponds to the number of axial layers, which means the XSEC file must be 
 #modified accordingly!!!
-set Mesh_Size           = 1 1 25
+set Mesh_Size           = 1 1 50
 
 # Pitch of the cells in x dimension - FAKE
 set Cell_Pitch_x        = 1* 1.0
@@ -45,7 +45,7 @@ set Cell_Pitch_x        = 1* 1.0
 set Cell_Pitch_y        = 1* 1.0
 # Pitch of the cells in z dimension
 #Make it (roughly) same height as the real KRUSTY reactor: 25.00122 cm
-set Cell_Pitch_z        = 25* 1.0
+set Cell_Pitch_z        = 50* 0.5
 
 # ".msh File where it is the 2d mesh
 set Mesh_Filename       = custom_3D_krusty_unstructured_transient/2D-krusty-hole.msh
@@ -83,7 +83,7 @@ set EPS_Tolerance           = 1e-3
 #!! Transient settings
 set Transient		= true
 
-# Delta time of the iteration
+# Delta time of the iteration --- these are dummy values and are overriden in precice-parameters.prm
 set Time_Delta          = 0.0025
 # Final time of the computation
 set Time_End            = 1.0
@@ -93,5 +93,6 @@ set Distributed_Time_Scheme = Semi-Implicit-Euler
 
 # INESTABILITY
 # Distribution of the instability: Flux_Distributed or Single_Material or Rods
-set Type_Perturbation = Null
-#set Type_Perturbation   = C5G7-TD1.1
+set Type_Perturbation = Temperature_Feedback
+#set Type_Perturbation = Null
+

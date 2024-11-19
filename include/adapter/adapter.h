@@ -77,10 +77,10 @@ namespace Adapter
      *             data, which is received from preCICE/other participants
      *             after each time step and exchanged with other participants.
      */
-	/*
+	
     void
     read_data(double relative_read_time, VectorType &precice_to_deal);
-    */
+    
     /**
      * @brief      Advances preCICE after every timestep, converts data formats
      *             between preCICE and dealii
@@ -148,6 +148,9 @@ namespace Adapter
     
 	//Again, don't need this anymore
 	//const unsigned int deal_boundary_interface_id;
+	
+	//add the flag (string) for whether or not to read the temperature field 
+	std::string read_data_flag;
 
   private:
     // preCICE related initializations
@@ -155,6 +158,7 @@ namespace Adapter
     const std::string mesh_name;
     const std::string read_data_name;
     const std::string write_data_name;
+	
 
     // To be adjusted for MPI parallelized codes
     static constexpr unsigned int this_mpi_process = 0;
@@ -216,10 +220,10 @@ namespace Adapter
      *        to be consistent with the order of the initially passed vertices
      *        coordinates.
      */
-	 /*
+	 
     void
     format_precice_to_deal(VectorType &precice_to_deal) const;
-	*/
+	
   };
 
 
@@ -232,9 +236,11 @@ namespace Adapter
               this_mpi_process,
               n_mpi_processes)
     //, deal_boundary_interface_id(deal_boundary_interface_id) and this
-    , mesh_name(parameters.mesh_name)
+    , read_data_flag(parameters.read_data_flag) //But add this
+	, mesh_name(parameters.mesh_name)
     , read_data_name(parameters.read_data_name)
     , write_data_name(parameters.write_data_name)
+    
   {}
 
 
@@ -438,8 +444,7 @@ namespace Adapter
     precice.initialize();
   }
 
-//Comment out this function as I won't be using it (yet)
-/*
+
   template <int dim, typename VectorType, typename ParameterClass>
   void
   Adapter<dim, VectorType, ParameterClass>::read_data(
@@ -456,7 +461,7 @@ namespace Adapter
 
     format_precice_to_deal(precice_to_deal);
   }
-*/
+
 
 
   template <int dim, typename VectorType, typename ParameterClass>
@@ -518,31 +523,35 @@ namespace Adapter
   }
 
 
-/*
+
   template <int dim, typename VectorType, typename ParameterClass>
   void
   Adapter<dim, VectorType, ParameterClass>::format_precice_to_deal(
     VectorType &precice_to_deal) const
-  {
+  { //Once again, I can simplify this for scalar fields 
+  
     // This is the opposite direction as above. See comment there.
     auto x_comp = coupling_dofs_x_comp.begin();
-    auto y_comp = coupling_dofs_y_comp.begin();
-    auto z_comp = coupling_dofs_z_comp.begin();
+    //auto y_comp = coupling_dofs_y_comp.begin();
+    //auto z_comp = coupling_dofs_z_comp.begin();
 
     for (int i = 0; i < n_interface_nodes; ++i)
       {
-        precice_to_deal[*x_comp] = read_data_buffer[dim * i];
-        precice_to_deal[*y_comp] = read_data_buffer[(dim * i) + 1];
+        //precice_to_deal[*x_comp] = read_data_buffer[dim * i];
+		precice_to_deal[*x_comp] = read_data_buffer[i];
+        //precice_to_deal[*y_comp] = read_data_buffer[(dim * i) + 1];
         ++x_comp;
-        ++y_comp;
+        /*
+		++y_comp;
         if (dim == 3)
           {
             precice_to_deal[*z_comp] = read_data_buffer[(dim * i) + 2];
             ++z_comp;
           }
+		*/
       }
   }
-*/
+
 
 
   template <int dim, typename VectorType, typename ParameterClass>

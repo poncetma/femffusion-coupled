@@ -3,13 +3,14 @@ subsection Time
   #set End time              = 10
 
   # Time step size
-  set Time step size        = 0.0025
+  set Time step size        = 0.01 #0.0025
 
   # Write results every x timesteps
-  set Output interval       = 10
+  set Output interval       = 1
 
 end
 
 subsection precice configuration
   set Write data name = myScalar
+  set Read data flag = true
 end

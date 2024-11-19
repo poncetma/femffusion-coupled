@@ -382,6 +382,12 @@ template <int dim, int n_fe_degree>
 		//Just do nothing.
 		verbose_cout << " Done!" << std::endl;
 	}
+	else if (type_perturbation == "Temperature_Feedback")
+	{
+		verbose_cout << "Running transient with temperature feedback." << std::endl;		
+		perturbation.apply_temp_feedback(avg_temperature);
+		verbose_cout << " Done!" << std::endl;
+	}
 	else
 	{
 		AssertRelease(false, "Invalid type of perturbation");
@@ -1993,6 +1999,8 @@ template <int dim, int n_fe_degree>
 	adapter.initialize(dof_handler, phi_onegroup); //made sure that the vector type matches the declaration of 'adapter'
 	//adapter.initialize(dof_handler, phi_thermal); //The size and type of the initialised vector should match the one used in adapter.advance()
     
+	//prepare a vector for the coupled temperature field
+	std::vector<double> temperature(n_dofs,0.0);
 	
 	//while (t_end - sim_time > -1e-12)
 	std::cout << "Made it past initialisation." << std::endl;
@@ -2004,10 +2012,59 @@ template <int dim, int n_fe_degree>
 	  //Completely replacing the time control normally used by FF
       time.increment(); 
 	  
-      // ------------------------------------------------------------------------
+	        // ------------------------------------------------------------------------
       // Calculations for the next step:
 
-	  //verbose_cout << "   NOT updating the cross-sections...    " << std::endl;
+	  // Read in the temperature field from an external solver 
+	  // and use it to compute the average temperature. 
+	  // Note for KRUSTY, there is a single region so it's sufficient to 
+	  // integrate over the whole volume
+	  if (adapter.read_data_flag == "true") {
+		  cout << "Reading temperature field" << std::endl;
+		  adapter.read_data(time.get_delta_t(), temperature);
+		  //the read field should correspond to the interface node positions which, are already known thanks to adapter.initialize()
+		  std::cout<< "First few values of the read temperature field: " 
+			<< temperature[0]
+			<< ", "
+			<< temperature[1]
+			<< ", "
+			<< temperature[2]
+			<< ", "
+			<< temperature[3]
+			<< ", "
+			<< temperature[4]
+			<< ", "
+			<< temperature[5]	  
+			<<std::endl;
+		//compute the cell volume weighted average
+		if (this_mpi_process == 0)
+		{
+			cout << "Computing the average temperature: " << std::endl;
+			double volume = 0.0;
+			avg_temperature = 800.0;
+			int index_cells = 0;
+			// Iterate over every cell
+			typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
+			for (; cell != endc; ++cell)
+			{
+                volume += cell->measure();
+				//Have not yet checked if the measured cell volume corresponds to the proper cell location where the temperature is being indexed
+				avg_temperature += temperature[index_cells]*cell->measure();
+				++index_cells;
+				
+			}			
+			avg_temperature = avg_temperature/volume;
+			cout << avg_temperature << "K" << std::endl;
+			//also compute the simple mean temperature (not volume weighted), for comparison. 
+			avg_temperature = std::accumulate(temperature.begin(), temperature.end(), 0.0)/temperature.size();
+			cout << "Simple mean of temperatures: " << avg_temperature << std::endl;
+		}
+	  }
+	  else {
+		  cout << "One-way coupling only" << std::endl;
+	  }
+	  //
+	  
 	  verbose_cout << "   Update the cross-sections...    " << std::endl;
       if (type_perturbation != "Step_Change_Material" or step < 2)
         update_xsec();
