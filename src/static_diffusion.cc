@@ -940,12 +940,25 @@ void StaticDiffusion<dim, n_fe_degree>::postprocess() {
 
 		// Initialize and resize the vectors where it is stored the solution
 		std::vector<double> volume_per_assembly;
-		power_per_assembly.resize(n_eigenvalues,
-				std::vector<double>(n_cells_out, 0.0));
-
+		power_per_assembly.resize(n_eigenvalues, std::vector<double>(n_cells_out, 0.0));
+		//start a new power_per_cell vector here.	
+		power_per_cell_proper.resize(n_eigenvalues, Vector<double>(tria.n_active_cells()));
+		for (unsigned int eig = 0; eig < n_eigenvalues; ++eig) 
+		{
+			power_per_cell_proper[eig].reinit(tria.n_active_cells());
+		}		
+		
 		phi_per_assembly.resize(n_eigenvalues,
 				std::vector<std::vector<double> >(n_groups,
 						std::vector<double>(n_cells_out, 0.0)));
+						
+		phi_per_cell.resize(n_eigenvalues,	
+				std::vector<Vector<double> >(n_groups,
+						Vector<double>(tria.n_active_cells())) );
+		for (unsigned int eig = 0; eig < n_eigenvalues; ++eig)
+			for (unsigned int g = 0; g < n_groups; ++g)
+				phi_per_cell[eig][g].reinit(tria.n_active_cells());
+		
 
 		std::vector<double> local_phi(n_q_points);
 
@@ -959,14 +972,31 @@ void StaticDiffusion<dim, n_fe_degree>::postprocess() {
 
 			// Iterate over every cell
 			typename DoFHandler<dim>::active_cell_iterator cell =
-					dof_handler.begin_active(), endc = dof_handler.end();
-			for (; cell != endc; ++cell) {
+					dof_handler.begin_active(), endc = dof_handler.end();					
+			
+			Point<dim, double> quadpoint;
+			unsigned int c = 0;
+			unsigned int material_id;
+			for (; cell != endc; ++cell, ++c) {				
 				fe_values.reinit(cell);
 				power_cell = 0;
 				index = cell->user_index();
 				for (unsigned int g = 0; g < n_groups; ++g) {
-					sigma_f = materials.get_sigma_f(g,
-							materials.get_material_id<dim>(cell));
+					material_id = materials.get_material_id<dim>(cell);
+					sigma_f = materials.get_sigma_f(g,material_id); //Note that sigma_f is different from the value in the XML input due to materials.make_critical()
+					/*
+					if (c == 0) {
+						//print the sigma_fs on the first pass
+						std::cout << "Obtained a sigma_f of " << sigma_f << std::endl;
+						std::cout << " in material " << material_id << std::endl;
+					}
+					if (c == tria.n_active_cells() - 10) {
+						//also do it for the last pass
+						std::cout << "Obtained a sigma_f of " << sigma_f << std::endl;
+						std::cout << " in material " << material_id << std::endl;
+					}
+					*/					
+					
 					fe_values.get_function_values(phi_serial[eig].block(g),
 							local_phi);
 
@@ -977,19 +1007,64 @@ void StaticDiffusion<dim, n_fe_degree>::postprocess() {
 					power_cell += sigma_f * phi_cell;
 
 					phi_per_assembly[eig][g][index] += phi_cell;
+					phi_per_cell[eig][g][c] = phi_cell;				
+					
 				}
+				//Try to get the centre of the cell
+				quadpoint = fe_values.quadrature_point(0); //Take the first quadrature point for now.
+				//should be able to use get_quadrature_points() and take the average, for greater precision				
 
 				vol = cell->measure();
 				volume += vol;
 				norm[eig] += std::abs(power_cell);
-				power_per_assembly[eig][index] += power_cell;
+				power_per_assembly[eig][index] += power_cell; 
+				// Now save the cell-wise power to a different vector
+				power_per_cell_proper[eig][c] = power_cell; //don't sum them like the power_per_assembly, instead collect them individually
+				//
 				volume_per_assembly[index] += vol;
+				
+			}	
+			std::cout << "The (first) quad point of the last cell is " << quadpoint << std::endl;
+			
+			/*
+			//Do this instead of modifying the loop above
+			//Different way to iterate over cells: based on the triangulation instead of the DoF handler (as done in output_results() )
+			//unfortunately this prevents the cell material ID from being accessed.
+			unsigned int c = 0;
+			typename Triangulation<dim>::active_cell_iterator cell_alt = tria.begin_active(); //have to call 
+			for (; cell_alt != tria.end(); ++cell_alt, ++c) 
+			{
+				//first repeat the calculation of phi_cell and power_cell
+				fe_values.reinit(cell_alt);
+				power_cell = 0;				
+				for (unsigned int g = 0; g < n_groups; ++g) {
+					//sigma_f = materials.get_sigma_f(g, materials.get_material_id<dim>(cell_alt));
+					//There is an error getting the materialID, since it expects a cell iterator of type DoFHandler, not Triangulation.
+					//Try a dummy ID for now.
+					sigma_f = materials.get_sigma_f(g, 0);
+					
+					fe_values.get_function_values(phi_serial[eig].block(g),	local_phi);
+					phi_cell = 0.0;
+					for (unsigned int q = 0; q < n_q_points; q++)
+						phi_cell += local_phi[q] * fe_values.JxW(q);
 
+					power_cell += sigma_f * phi_cell;	
+				}
+				
+				power_per_cell_proper[eig][c] = power_cell;				
 			}
+			*/			
+			std::cout << "The Sigma_f obtained in material " << material_id << " is: " << sigma_f << "\n" <<std::endl;
+		
+			std::cout << "Cell count: " << c << "\n" << std::endl;
+		
 			norm[eig] /= volume;
 
 			// Normalize the values of the power and fluxes per cell
 			normalize_vector(power_per_assembly[eig], norm[eig]);
+			normalize_vector(power_per_cell_proper[eig], norm[eig]); 
+			
+						
 			for (unsigned int g = 0; g < n_groups; ++g)
 				normalize_vector(phi_per_assembly[eig][g], norm[eig]);
 
@@ -1004,6 +1079,7 @@ void StaticDiffusion<dim, n_fe_degree>::postprocess() {
 			while (change_flag == false) {
 				if (power_per_assembly[eig][i] < -0.0001) {
 					normalize_vector(power_per_assembly[eig], -1);
+					normalize_vector(power_per_cell_proper[eig], -1);
 					for (unsigned int g = 0; g < n_groups; ++g) {
 						normalize_vector(phi_per_assembly[eig][g], -1);
 					}
@@ -1019,6 +1095,18 @@ void StaticDiffusion<dim, n_fe_degree>::postprocess() {
 			for (unsigned int g = 0; g < n_groups; ++g)
 				normalize_vector(phi_serial[eig].block(g), norm[eig]);
 
+			std::cout<< "First few values of the calculated cell-wise power field: " 
+			<< power_per_cell_proper[eig][0]
+			<< ", "
+			<< power_per_cell_proper[eig][1]
+			<< ", "
+			<< power_per_cell_proper[eig][2]
+			<< ", "
+			<< power_per_cell_proper[eig][3]
+			<< ", "
+			<< power_per_cell_proper[eig][4]			
+			<<std::endl;
+			
 			// ------------------------------------------------------------//
 			// ------------------------------------------------------------//
 			// Calculate the axial power distribution
@@ -1191,7 +1279,7 @@ void StaticDiffusion<dim, n_fe_degree>::postprocess2() {
 
 					power_cell += sigma_f * phi_cell;
 
-					phi_per_assembly[eig][g][index] += phi_cell;
+					phi_per_assembly[eig][g][index] += phi_cell;					
 				}
 
 				vol = cell->measure();
@@ -1362,10 +1450,19 @@ void StaticDiffusion<dim, n_fe_degree>::output_results() const {
 	for (unsigned int eig = 0; eig < n_eigenvalues; ++eig)
 		data_out.add_data_vector(power_per_cell[eig],
 				"Power_eig" + num_to_str(eig + 1));
+				//add the cell-wise power data
+	for (unsigned int eig = 0; eig < n_eigenvalues; ++eig) //a weird error happens here if std::vector type is used for the data vectors
+		data_out.add_data_vector(power_per_cell_proper[eig],
+				"Power_eig_proper" + num_to_str(eig + 1));	
 	for (unsigned int eig = 0; eig < n_eigenvalues; ++eig)
 		for (unsigned int g = 0; g < n_groups; ++g)
 			data_out.add_data_vector(flux_per_cell[eig][g],
 					"phi_assembly_g_" + num_to_str(g) + "_eig"
+							+ num_to_str(eig));
+	for (unsigned int eig = 0; eig < n_eigenvalues; ++eig)
+		for (unsigned int g = 0; g < n_groups; ++g)
+			data_out.add_data_vector(phi_per_cell[eig][g],
+					"phi_cell_g_" + num_to_str(g) + "_eig"
 							+ num_to_str(eig));
 
 	std::ofstream output(filename_vtk.c_str());

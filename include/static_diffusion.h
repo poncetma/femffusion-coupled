@@ -193,7 +193,11 @@ template <int dim, int n_fe_degree>
 
     // Mean Values
     std::vector<std::vector<double> > power_per_assembly;
-    std::vector<std::vector<std::vector<double> > > phi_per_assembly;
+	//Add the below "proper" power distribution vector	
+    std::vector<Vector<double> > power_per_cell_proper; //use the same Type as the normal power_per_cell
+    	
+	std::vector<std::vector<std::vector<double> > > phi_per_assembly;
+	std::vector<std::vector<Vector<double> > > phi_per_cell;
 
     std::vector<BlockVector<double> > phi_serial;
 

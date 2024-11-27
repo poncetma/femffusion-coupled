@@ -11,7 +11,7 @@ The Eigenvalues are:
 
  
 Problem File: custom_3D_cavity_unstructured/3D-cavity.prm
-CPU Time: 3.7500e-01 
+CPU Time: 2.0312e-01 
 Equations: DIFFUSION
 Global Refinements: 0 
 Degree of FE: 1 

@@ -7,62 +7,56 @@
                   VERSION   1.0               
 
 The Eigenvalues are: 
-1.364759e-01 
+1.724148e-01 
 
  
-Problem File: custom_3D_krusty_unstructured_transient/3D-krusty-hole.prm
-CPU Time: 1.1562e+00 
+Problem File: custom_3D_krusty_unstructured_test/3D-krusty-hole.prm
+CPU Time: 1.8125e+00 
 Equations: DIFFUSION
 Global Refinements: 0 
 Degree of FE: 1 
-DoFs per Group: 14910 
-Total DoFs: 119280 
-Number of active cells: 12084 
-Mesh Size: 1 1 6 
+DoFs per Group: 12780 
+Total DoFs: 102240 
+Number of active cells: 10070 
+Mesh Size: 1 1 5 
  
 
  
 Neutron Power
 Plane 1
- 8.832761e-01 
+ 8.139707e-01 
 Plane 2
- 1.022683e+00 
+ 1.100495e+00 
 Plane 3
- 1.094040e+00 
+ 1.171080e+00 
 Plane 4
- 1.094041e+00 
+ 1.100490e+00 
 Plane 5
- 1.022683e+00 
-Plane 6
- 8.832764e-01 
+ 8.139650e-01 
 
 
 Axial power distribution:
-8.832761e-01 
-1.022683e+00 
-1.094040e+00 
-1.094041e+00 
-1.022683e+00 
-8.832764e-01 
+8.139707e-01 
+1.100495e+00 
+1.171080e+00 
+1.100490e+00 
+8.139650e-01 
 
  
 Group 1 flux
 Plane 1
- 3.988829e+00 
+ 2.584340e+00 
 Plane 2
- 4.549232e+00 
+ 3.825439e+00 
 Plane 3
- 4.838778e+00 
+ 4.076299e+00 
 Plane 4
- 4.838778e+00 
+ 3.825422e+00 
 Plane 5
- 4.549233e+00 
-Plane 6
- 3.988831e+00 
+ 2.584323e+00 
 
 
 Group 1  axial flux distribution:
-0.000000e+00 
 0.000000e+00 
 0.000000e+00 
 0.000000e+00 
@@ -72,21 +66,18 @@ Group 1  axial flux distribution:
  
 Group 2 flux
 Plane 1
- 1.683760e+00 
+ 4.332489e+00 
 Plane 2
- 2.100588e+00 
+ 5.935669e+00 
 Plane 3
- 2.307405e+00 
+ 6.401159e+00 
 Plane 4
- 2.307405e+00 
+ 5.935637e+00 
 Plane 5
- 2.100589e+00 
-Plane 6
- 1.683761e+00 
+ 4.332453e+00 
 
 
 Group 2  axial flux distribution:
-0.000000e+00 
 0.000000e+00 
 0.000000e+00 
 0.000000e+00 
@@ -96,21 +87,18 @@ Group 2  axial flux distribution:
  
 Group 3 flux
 Plane 1
- 8.076931e-03 
+ 2.558997e-01 
 Plane 2
- 1.026632e-02 
+ 2.786669e-01 
 Plane 3
- 1.139220e-02 
+ 2.904949e-01 
 Plane 4
- 1.139221e-02 
+ 2.786658e-01 
 Plane 5
- 1.026633e-02 
-Plane 6
- 8.076940e-03 
+ 2.558981e-01 
 
 
 Group 3  axial flux distribution:
-0.000000e+00 
 0.000000e+00 
 0.000000e+00 
 0.000000e+00 
@@ -120,21 +108,18 @@ Group 3  axial flux distribution:
  
 Group 4 flux
 Plane 1
- 1.159719e-04 
+ 1.432754e-02 
 Plane 2
- 1.436654e-04 
+ 1.469558e-02 
 Plane 3
- 1.580160e-04 
+ 1.491312e-02 
 Plane 4
- 1.580160e-04 
+ 1.469553e-02 
 Plane 5
- 1.436655e-04 
-Plane 6
- 1.159720e-04 
+ 1.432747e-02 
 
 
 Group 4  axial flux distribution:
-0.000000e+00 
 0.000000e+00 
 0.000000e+00 
 0.000000e+00 
@@ -144,21 +129,18 @@ Group 4  axial flux distribution:
  
 Group 5 flux
 Plane 1
- 4.191892e-04 
+ 1.339168e-03 
 Plane 2
- 5.363109e-04 
+ 1.359349e-03 
 Plane 3
- 5.948430e-04 
+ 1.371595e-03 
 Plane 4
- 5.948429e-04 
+ 1.359346e-03 
 Plane 5
- 5.363108e-04 
-Plane 6
- 4.191891e-04 
+ 1.339163e-03 
 
 
 Group 5  axial flux distribution:
-0.000000e+00 
 0.000000e+00 
 0.000000e+00 
 0.000000e+00 
@@ -168,21 +150,18 @@ Group 5  axial flux distribution:
  
 Group 6 flux
 Plane 1
- 1.137217e-03 
+ 2.717797e-04 
 Plane 2
- 1.487873e-03 
+ 2.745031e-04 
 Plane 3
- 1.659740e-03 
+ 2.761708e-04 
 Plane 4
- 1.659738e-03 
+ 2.745024e-04 
 Plane 5
- 1.487869e-03 
-Plane 6
- 1.137214e-03 
+ 2.717788e-04 
 
 
 Group 6  axial flux distribution:
-0.000000e+00 
 0.000000e+00 
 0.000000e+00 
 0.000000e+00 
@@ -192,21 +171,18 @@ Group 6  axial flux distribution:
  
 Group 7 flux
 Plane 1
- 1.262143e-04 
+ 4.514608e-05 
 Plane 2
- 1.713755e-04 
+ 4.550835e-05 
 Plane 3
- 1.946360e-04 
+ 4.573092e-05 
 Plane 4
- 1.946358e-04 
+ 4.550826e-05 
 Plane 5
- 1.713750e-04 
-Plane 6
- 1.262137e-04 
+ 4.514593e-05 
 
 
 Group 7  axial flux distribution:
-0.000000e+00 
 0.000000e+00 
 0.000000e+00 
 0.000000e+00 
@@ -216,21 +192,18 @@ Group 7  axial flux distribution:
  
 Group 8 flux
 Plane 1
- 5.345643e-06 
+ 3.163906e-06 
 Plane 2
- 7.619903e-06 
+ 3.188154e-06 
 Plane 3
- 8.751447e-06 
+ 3.203064e-06 
 Plane 4
- 8.751438e-06 
+ 3.188147e-06 
 Plane 5
- 7.619884e-06 
-Plane 6
- 5.345624e-06 
+ 3.163896e-06 
 
 
 Group 8  axial flux distribution:
-0.000000e+00 
 0.000000e+00 
 0.000000e+00 
 0.000000e+00 

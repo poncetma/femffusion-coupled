@@ -1,0 +1,66 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      preciceDict;
+}
+
+preciceConfig "../precice-config.xml";
+
+participant TH;
+
+modules (CHT);
+
+interfaces
+{
+  Interface1
+  {
+    mesh              TH-Mesh;
+    patches           ();
+	//Don't need to use cell sets in this case, since I want to couple the entire domain.
+    //cellSets          (box1);
+    locations         volumeCenters;
+	connectivity	 false; //It's stated in the adapter code comments that `meshConnectivity` is not supported for volumeCenters.
+    
+    readData
+    (      
+	  myScalar
+    );
+	
+	//A nice hypothetical option would be "readTo", where the user could specify
+	//which field object in OpenFOAM this will actually be written to
+    
+    writeData
+    (
+      //Temperature	
+    );
+  };
+  //Use a separate interface for writing the temperature field. Useful for allowing different cellSets or lack thereof. 
+  Interface2 
+  {
+    mesh              TH-Mesh-2;
+    patches           ();    
+    locations         volumeCenters;
+	connectivity	 false; //An error is thrown when leaving this as default (false) 
+							//However, it is stated in the code comments that `meshConnectivity` is not supported for volumeCenters.
+    
+    readData
+    (
+	
+    );	
+    
+    writeData
+    (
+	Temperature
+    );
+  };
+};
+
+CHT
+{  
+  nameS			S;   
+  nameT			T;
+  solverType	basic; //It is critical for this to be defined when using custom/specialised OF solvers!
+};

@@ -65,7 +65,7 @@ set XSEC_Type           = XML
 set XSECS_Filename      = custom_3D_krusty_unstructured_transient/3D_krusty_xsec.xml
 
 # Set the number of neutron energy groups defined in the calculation.
-set Energy_Groups       = 8
+set Energy_Groups       = 4
 
 # SOLVER
 # Solver Type (power_it | slepc_2g | slepc_7g)
