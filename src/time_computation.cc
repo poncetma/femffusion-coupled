@@ -93,6 +93,7 @@ template <int dim, int n_fe_degree>
       cout(std::cout, !silent and this_mpi_process == 0),
       n_groups(static_problem.n_groups),
       n_dofs(static_problem.n_dofs),
+	  fe(QGaussLobatto<1>(n_fe_degree + 1)),
       dof_handler(static_problem.dof_handler),
       constraints(static_problem.constraints),
       boundary_conditions(static_problem.boundary_conditions),
@@ -158,6 +159,8 @@ template <int dim, int n_fe_degree>
     delta_t.push_back(init_delta_t);
     sim_time = 0.0;
     power_total = 0.0;
+	power_total_0 = 0.0;
+	power_total_normalised = 0.0;
     its = 0;
     old_its = 0;
     totalits = 0;
@@ -1452,8 +1455,14 @@ template <int dim, int n_fe_degree>
       }
 
       power_total = norm / volume;
-
-      norm /= volume;
+	  if (sim_time < 1e-9) {
+		power_total_0 = power_total; //save the computed total "power" at the first timestep. 
+	  }
+	  
+	  //my own power definition——this should guarantee a proper measure of total power evolution. 
+	  power_total_normalised = power_total/power_total_0;
+      
+	  norm /= volume;
 
 	  // Normalize the values of the power and fluxes per cell
 	  normalize_vector(power_per_assembly[0], norm);
@@ -1735,8 +1744,9 @@ template <int dim, int n_fe_degree>
 
       typename DoFHandler<dim>::active_cell_iterator cell =
                                                             dof_handler.begin_active();
-      for (; cell != dof_handler.end(); ++cell, ++c)
+      for (; cell != dof_handler.end(); ++cell)
       {
+		++c;
         mat_id_cells[c] = static_cast<double>(materials.get_material_id<dim>(cell) + 1);
       }
       data_out.add_data_vector(mat_id_cells, "Material_id");
@@ -1993,12 +2003,59 @@ template <int dim, int n_fe_degree>
 	//PETScWrappers::MPI::Vector phi_onegroup;
 	std::vector<double> phi_thermal(n_dofs,0.0);
 	//Prepare the actual power distribution. Also, assume that it will be renormalised after it is read by the thermal solver
-	std::vector<double> power_dist(n_dofs, 0.0);
+	//std::vector<double> power_dist(n_dofs, 0.0);
+	//Alternative definition of power_dist, though n_dofs should equal n_active_cells
+	std::vector<double> power_dist(dof_handler.get_triangulation().n_active_cells(), 0.0);
+	
+	
+	//Prepare a vector of cell-centre positions to the adapter, in case cell-based coupling is selected.
+	std::vector<double> interface_cell_positions(dof_handler.get_triangulation().n_active_cells()*dim, 0.0);
+	QGauss<dim> quadrature_formula(n_fe_degree + 1);
+	FEValues<dim> fe_values(fe, quadrature_formula,
+				update_values | update_quadrature_points
+						| update_volume_elements | update_JxW_values);
+	typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
+	unsigned int c = 0;
+	for (; cell != endc; ++cell)
+	{
+		++c;
+		fe_values.reinit(cell);
+		const std::vector<Point<dim> > quadpoints = fe_values.get_quadrature_points(); //returns a vector of point objects
+		//compute the average of the quadrature points of this cell
+			//Note it may be possible to use a "CellAccessor" instead, to then obtain the cell vertices. 
+			//But for first order elements, this should be equivalent
+		std::vector<double> centre_point(dim, 0.0);
+		
+		for (unsigned int i=0; i < quadpoints.size(); i++) {
+			centre_point[0] += quadpoints[i][0];
+			centre_point[1] += quadpoints[i][1];
+			if (dim == 3) {
+				centre_point[2] += quadpoints[i][2];
+			}
+		}	
+		
+		centre_point[0] /= quadpoints.size();
+		centre_point[1] /= quadpoints.size();
+		if (dim == 3) {
+			centre_point[2] /= quadpoints.size();
+		}
+		
+		for (int j=0; j < dim; j++) {
+			//remember preCICE expects a positions vector with coordinates x0,y0,z0,x1,y1,z1, etc.
+			interface_cell_positions[c*dim + j] = centre_point[j];
+		}
+		/*
+		if (dim == 2) {
+			interface_cell_positions[c] = Point<dim, double>(avg_x,avg_y);
+		}
+		else {
+			interface_cell_positions[c] = Point<dim, double>(avg_x,avg_y,avg_z);
+		}
+		*/	
+	}
 	
 	//initialise the adapter
-	std::cout << "Size of phi_onegroup: "  << phi_onegroup.size() << std::endl;
-	
-	adapter.initialize(dof_handler, power_dist); //made sure that the vector type matches the declaration of 'adapter'
+	adapter.initialize(dof_handler, power_dist, interface_cell_positions); //made sure that the vector type matches the declaration of 'adapter'
 	//adapter.initialize(dof_handler, phi_thermal); //The size and type of the initialised vector should match the one used in adapter.advance()
     
 	//prepare a vector for the coupled temperature field
@@ -2150,8 +2207,29 @@ template <int dim, int n_fe_degree>
 				
 				power_dist[i] += sigma_f*phi_serial.block(g)[i]; //don't want the flux to be normalised in this case, so use phi_serial
 			}
-		}	    
+		}	  
+
+		//Set up the cell-based power density field. This will be passed to preCICE only if 
+		//cell-based coupling is selected in the precice-parameters.prm input file.
+		typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
+		unsigned int c = 0;
+		for (; cell != endc; ++cell)
+		{
+			++c;
+			std::cout <<"where the power density will be computed" << std::endl;			
+			//with interface_cell_positions used for mesh mapping instead of interface_nodes_positions,
+			//use the same cell iteration approach to get the power density 
+			
+		}
       } 
+	  
+	  /*
+	  There are two options for the normalisation of the power distribution: 
+	  1. Pass a normalised field along with scaling information (the integral/total normalised power); then the user can specify
+	  the nominal reactor power from the OF side. 
+	  2. Pass an absolute field, in which case the nominal reactor power must be given to FEMFFUSION at some point. 
+	  */
+	  
 	  
 	  if (this_mpi_process == 0)
 	  {
@@ -2234,6 +2312,8 @@ template <int dim, int n_fe_degree>
 		  cout << "                         Total Power " << power_total
 			   << "   Time = "
 			   << timer.cpu_time() << std::endl;
+			   
+		  cout << " Alt total power: " << power_total_normalised << std::endl;
 
 		  verbose_cout << "   Step Done." << " Time = " << timer.cpu_time()
 					   << " s."

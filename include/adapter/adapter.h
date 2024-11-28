@@ -65,7 +65,9 @@ namespace Adapter
      */
     void
     initialize(const DoFHandler<dim> &dof_handler,
-               const VectorType &     deal_to_precice);
+               const VectorType &     deal_to_precice,
+			   const std::vector<double> &interface_cell_positions //added this to give the option of cell based mapping
+			   );
 
     /**
      * @brief Fetches the read data from preCICE for the next time-step
@@ -249,7 +251,9 @@ namespace Adapter
   void
   Adapter<dim, VectorType, ParameterClass>::initialize(
     const DoFHandler<dim> &dof_handler,
-    const VectorType &     deal_to_precice)
+    const VectorType &     deal_to_precice,
+	const std::vector<double> &interface_cell_positions
+	)
   {
     AssertThrow(
       dim == precice.getMeshDimensions(mesh_name),

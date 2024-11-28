@@ -139,7 +139,8 @@ template <int dim, int n_fe_degree>
     IndexSet locally_owned_dofs;
     IndexSet locally_relevant_dofs;
     std::vector<IndexSet> local_dofs_vector;
-
+	
+	FE_Q<dim> fe;
     DoFHandler<dim> &dof_handler;
 
     AffineConstraints<double> &constraints;
@@ -212,6 +213,8 @@ template <int dim, int n_fe_degree>
     std::vector<double> cpu_time;
     double t_end;
     double power_total;
+	double power_total_0;
+	double power_total_normalised;
     double phiMphi;
     double norm0;
 
