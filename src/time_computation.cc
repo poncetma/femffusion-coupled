@@ -159,8 +159,8 @@ template <int dim, int n_fe_degree>
     delta_t.push_back(init_delta_t);
     sim_time = 0.0;
     power_total = 0.0;
-	power_total_0 = 0.0;
-	power_total_normalised = 0.0;
+	//power_total_0 = 0.0;
+	//power_total_normalised = 0.0;
     its = 0;
     old_its = 0;
     totalits = 0;
@@ -1455,12 +1455,12 @@ template <int dim, int n_fe_degree>
       }
 
       power_total = norm / volume;
-	  if (sim_time < 1e-9) {
-		power_total_0 = power_total; //save the computed total "power" at the first timestep. 
-	  }
+	  // if (sim_time < 1e-9) {
+		// power_total_0 = power_total; //save the computed total "power" at the first timestep. 
+	  // }
 	  
 	  //my own power definition——this should guarantee a proper measure of total power evolution. 
-	  power_total_normalised = power_total/power_total_0;
+	  // power_total_normalised = power_total/power_total_0;
       
 	  norm /= volume;
 
@@ -1745,10 +1745,10 @@ template <int dim, int n_fe_degree>
       typename DoFHandler<dim>::active_cell_iterator cell =
                                                             dof_handler.begin_active();
       for (; cell != dof_handler.end(); ++cell)
-      {
-		++c;
+      {		
         mat_id_cells[c] = static_cast<double>(materials.get_material_id<dim>(cell) + 1);
-      }
+		++c;
+	  }
       data_out.add_data_vector(mat_id_cells, "Material_id");
 
       data_out.build_patches(n_out_ref);
@@ -1996,6 +1996,8 @@ template <int dim, int n_fe_degree>
            << std::endl;
     }
 
+	double n_interface_cells = dof_handler.get_triangulation().n_active_cells();
+	
     //Add one-group flux
 	//Vector<double> phi_onegroup; 
 	std::vector<double> phi_onegroup(n_dofs,0.0); //initialise as vector of zeros
@@ -2003,13 +2005,13 @@ template <int dim, int n_fe_degree>
 	//PETScWrappers::MPI::Vector phi_onegroup;
 	std::vector<double> phi_thermal(n_dofs,0.0);
 	//Prepare the actual power distribution. Also, assume that it will be renormalised after it is read by the thermal solver
-	//std::vector<double> power_dist(n_dofs, 0.0);
-	//Alternative definition of power_dist, though n_dofs should equal n_active_cells
-	std::vector<double> power_dist(dof_handler.get_triangulation().n_active_cells(), 0.0);
+	//std::vector<double> power_density(n_dofs, 0.0);
+	//Alternative definition of power_density, though n_dofs should equal n_active_cells
+	std::vector<double> power_density(n_interface_cells, 0.0);
 	
 	
 	//Prepare a vector of cell-centre positions to the adapter, in case cell-based coupling is selected.
-	std::vector<double> interface_cell_positions(dof_handler.get_triangulation().n_active_cells()*dim, 0.0);
+	std::vector<double> interface_cell_positions(n_interface_cells*dim, 0.0);
 	QGauss<dim> quadrature_formula(n_fe_degree + 1);
 	FEValues<dim> fe_values(fe, quadrature_formula,
 				update_values | update_quadrature_points
@@ -2018,7 +2020,6 @@ template <int dim, int n_fe_degree>
 	unsigned int c = 0;
 	for (; cell != endc; ++cell)
 	{
-		++c;
 		fe_values.reinit(cell);
 		const std::vector<Point<dim> > quadpoints = fe_values.get_quadrature_points(); //returns a vector of point objects
 		//compute the average of the quadrature points of this cell
@@ -2042,24 +2043,20 @@ template <int dim, int n_fe_degree>
 		
 		for (int j=0; j < dim; j++) {
 			//remember preCICE expects a positions vector with coordinates x0,y0,z0,x1,y1,z1, etc.
-			interface_cell_positions[c*dim + j] = centre_point[j];
+			interface_cell_positions[c*dim + j] = centre_point[j]*0.01; //remember to convert to metres
 		}
-		/*
-		if (dim == 2) {
-			interface_cell_positions[c] = Point<dim, double>(avg_x,avg_y);
-		}
-		else {
-			interface_cell_positions[c] = Point<dim, double>(avg_x,avg_y,avg_z);
-		}
-		*/	
+
+		++c;
 	}
 	
 	//initialise the adapter
-	adapter.initialize(dof_handler, power_dist, interface_cell_positions); //made sure that the vector type matches the declaration of 'adapter'
+	adapter.initialize(dof_handler, power_density, interface_cell_positions); //made sure that the vector type matches the declaration of 'adapter'
 	//adapter.initialize(dof_handler, phi_thermal); //The size and type of the initialised vector should match the one used in adapter.advance()
     
 	//prepare a vector for the coupled temperature field
-	std::vector<double> temperature(n_dofs,0.0);
+	//std::vector<double> temperature(n_dofs,0.0);
+		//if using cell-based coupling, the size of the temperature field has to match
+	std::vector<double> temperature(n_interface_cells,0.0); 
 	
 	//while (t_end - sim_time > -1e-12)
 	std::cout << "Successfully initialised preCICE." << std::endl;
@@ -2078,46 +2075,33 @@ template <int dim, int n_fe_degree>
 	  // and use it to compute the average temperature. 
 	  // Note for KRUSTY, there is a single region so it's sufficient to 
 	  // integrate over the whole volume
-	  if (adapter.read_data_flag == "true") {
-		  cout << "Reading temperature field" << std::endl;
-		  adapter.read_data(time.get_delta_t(), temperature);
-		  //the read field should correspond to the interface node positions which, are already known thanks to adapter.initialize()
-		  std::cout<< "First few values of the read temperature field: " 
-			<< temperature[0]
-			<< ", "
-			<< temperature[1]
-			<< ", "
-			<< temperature[2]
-			<< ", "
-			<< temperature[3]
-			<< ", "
-			<< temperature[4]
-			<< ", "
-			<< temperature[5]	  
-			<<std::endl;
-			
-		//compute the cell volume weighted average
-		if (this_mpi_process == 0)
+	  if (adapter.read_data_flag == "true") { 
+		if (this_mpi_process == 0) //this check is important!
 		{
+			cout << "Reading temperature field" << std::endl;
+			adapter.read_data(time.get_delta_t(), temperature);
+				
+			//compute the cell volume weighted average
+				//NOTE! There is a problem here in case of node based coupling, because there are fewer cells than n_dofs!		
+			
 			cout << "Computing the average temperature: " << std::endl;
 			double volume = 0.0;
-			avg_temperature = 800.0;
-			int index_cells = 0;
+			avg_temperature = 800.0;			
 			// Iterate over every cell
+			unsigned int c = 0;
 			typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
 			for (; cell != endc; ++cell)
 			{
-                volume += cell->measure();
-				//Have not yet checked if the measured cell volume corresponds to the proper cell location where the temperature is being indexed
-				avg_temperature += temperature[index_cells]*cell->measure();
-				++index_cells;
+				volume += cell->measure();
 				
+				avg_temperature += temperature[c]*cell->measure(); //should work perfectly in cell based coupling
+				++c;
 			}			
 			avg_temperature = avg_temperature/volume;
 			cout << avg_temperature << "K" << std::endl;
 			//also compute the simple mean temperature (not volume weighted), for comparison. 
-			avg_temperature = std::accumulate(temperature.begin(), temperature.end(), 0.0)/temperature.size();
-			cout << "Simple mean of temperatures: " << avg_temperature << std::endl;
+			//avg_temperature = std::accumulate(temperature.begin(), temperature.end(), 0.0)/temperature.size();
+			//cout << "Simple mean of temperatures: " << avg_temperature << std::endl;
 		}
 	  }
 	  else {
@@ -2162,83 +2146,138 @@ template <int dim, int n_fe_degree>
 	  BlockVector<double> phi_norm_serial;
 	  phi_norm_serial.reinit(n_groups, n_dofs);
 	  
-	  unsigned int mat_id;
-	  double sigma_f = 0.0;
+	  
+	  // unsigned int mat_id;
+	  // double sigma_f = 0.0;
 	  for (unsigned int g = 0; g < n_groups; g++)
 	  {
 		phi_norm_serial.block(g) = phi_norm.block(g);
-		phi_serial.block(g) = phi.block(g);
-		//Sum up the groupwise fluxes to compute the one-group flux
-	  	//std::vector<double> temp_vector; //initialise empty temp vector, use std namespace as it is easier to manipulate. 
+		phi_serial.block(g) = phi.block(g); //these are used for the newer calculation of power density as well!
+		
+		// Sum up the groupwise fluxes to compute the one-group flux
+	  	// std::vector<double> temp_vector; //initialise empty temp vector, use std namespace as it is easier to manipulate. 
 	    
-		//get the sigma_f (assuming there is only one that's non-zero)
-		//One could just fetch it from material 0 directly (hardcoded), but this is a bit more general.
+		// get the sigma_f (assuming there is only one that's non-zero)
+		// One could just fetch it from material 0 directly (hardcoded), but this is a bit more general.
 		
-		typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
-		for (; cell != endc; ++cell)
-		{
-			mat_id = materials.get_material_id<dim>(cell);
-			sigma_f = materials.get_sigma_f(g, mat_id);
-			if (sigma_f > 1e-6) 
-			{
-				std::cout << "Using sigma _f: " << sigma_f << " for power distribution " << std::endl;
-				break; //stop looping if a suitable fission xs is found
-			}				
-		}
+		// typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
+		// for (; cell != endc; ++cell)
+		// {
+			// mat_id = materials.get_material_id<dim>(cell);
+			// sigma_f = materials.get_sigma_f(g, mat_id);
+			// if (sigma_f > 1e-6) 
+			// {
+				// std::cout << "Using sigma_f: " << sigma_f << " for power distribution " << std::endl;
+				// break; //stop looping if a suitable fission xs is found
+			// }				
+		// }
 		
+		// if (this_mpi_process == 0)
+		// {
+			// for (unsigned int i = 0; i < phi_norm_serial.block(g).size(); i++) //Since there doesn't seem to be any automatic type conversion, I need to populate the elements of temp_vector myself
+			// {
+				// phi_onegroup[i] += phi_norm_serial.block(g)[i];		
+				
+				// /*
+				// Attempts in the steady-state calculation class (static_diffusion.cc) have shown that the simplest way to map
+				// the power distribution (assuming that, from the OF side, the heat source is restricted to the monolith) is to 
+				// identify the fission cross-sections belonging to the fuel and do the "power" calculation over the whole FF mesh 
+				// here (sum of sigma_f(g)*phi_g)), even if the mesh extends beyond the monolith. Then there will be a fictitious
+				// non-zero power density outside the fuel, but this will not be seen by OF. The part within the fuel, however,
+				// will be correct. There is no need to iterate over all the cells and calculate cell-wise fluxes. 
+				
+				// This method should work fine for KRUSTY, but will run into problems when there are multiple fissile regions with different
+				// fission cross-sections
+				// */
+				
+				// // power_density[i] += sigma_f*phi_serial.block(g)[i]; //don't want the flux to be normalised in this case, so use phi_serial
+			// }
+		// }	  
 		
-		if (this_mpi_process == 0)
-		{
-			for (unsigned int i = 0; i < phi_norm_serial.block(g).size(); i++) //Since there doesn't seem to be any automatic type conversion, I need to populate the elements of temp_vector myself
-			{
-				phi_onegroup[i] += phi_norm_serial.block(g)[i];		
-				
-				/*
-				Attempts in the steady-state calculation class (static_diffusion.cc) have shown that the simplest way to map
-				the power distribution (assuming that, from the OF side, the heat source is restricted to the monolith) is to 
-				identify the fission cross-sections belonging to the fuel and do the "power" calculation over the whole FF mesh 
-				here (sum of sigma_f(g)*phi_g)), even if the mesh extends beyond the monolith. Then there will be a fictitious
-				non-zero power density outside the fuel, but this will not be seen by OF. The part within the fuel, however,
-				will be correct. There is no need to iterate over all the cells and calculate cell-wise fluxes. 
-				
-				This method should work fine for KRUSTY, but will run into problems when there are multiple fissile regions with different
-				fission cross-sections
-				*/
-				
-				power_dist[i] += sigma_f*phi_serial.block(g)[i]; //don't want the flux to be normalised in this case, so use phi_serial
-			}
-		}	  
-
-		//Set up the cell-based power density field. This will be passed to preCICE only if 
-		//cell-based coupling is selected in the precice-parameters.prm input file.
-		typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
-		unsigned int c = 0;
-		for (; cell != endc; ++cell)
-		{
-			++c;
-			std::cout <<"where the power density will be computed" << std::endl;			
-			//with interface_cell_positions used for mesh mapping instead of interface_nodes_positions,
-			//use the same cell iteration approach to get the power density 
-			
-		}
       } 
 	  
+	  //Set up the cell-based power density field. This will be passed to preCICE only if 
+	  //cell-based coupling is selected in the precice-parameters.prm input file.
+	  
+	  if (this_mpi_process == 0) 
+      {
+		  typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
+		  unsigned int mat_id;
+		  double sigma_f;	  
+		  double cell_vol;
+		  double power_cell;
+		  double phi_cell;
+		  power_total = 0.0; //reuse this variable from postprocess_time_step()
+		  const unsigned int n_q_points = quadrature_formula.size();
+		  std::vector<double> local_phi(n_q_points);
+		  unsigned int c = 0;
+		  for (; cell != endc; ++cell)
+		  {	
+			  //std::cout <<"where the power density will be computed" << std::endl;			
+			  //with interface_cell_positions used for mesh mapping instead of interface_nodes_positions,
+			  //use the same cell iteration approach to get the power density 
+			  fe_values.reinit(cell);
+			  power_cell = 0.0;
+			  phi_cell = 0.0;
+			  cell_vol = cell->measure();
+			  mat_id = materials.get_material_id<dim>(cell);  
+			  for (unsigned int g = 0; g < n_groups; g++)
+			  {
+				sigma_f = materials.get_sigma_f(g, mat_id);
+				
+				fe_values.get_function_values(phi_serial.block(g),
+										local_phi);				
+				phi_cell = 0.0;
+				for (unsigned int q = 0; q < n_q_points; q++)
+					phi_cell += local_phi[q] * fe_values.JxW(q);
+				//still need to make power_cell actually correspond to the true heat generation rate. 
+				power_cell += sigma_f * phi_cell;
+			  }
+			  //std::cout << "total power in cell: "  << power_cell << std::endl;
+
+			  power_density[c] = power_cell/cell_vol;
+			  power_total += power_cell;
+			  
+			  ++c;  	  
+		  }	  
+		  
+		  if (step < 1) { //if it's the first timestep 
+			power_total_initial = power_total; //set the initial total "power"
+			std::cout <<"doing something here" << std::endl;
+		  }
+		  std::cout << "computed total power: " << power_total << std::endl;
+		  std::cout << "initial total power: " << power_total_initial << std::endl;
+		  /*
+		  Properly normalise the power density field (to its volume integral, the total power) and then scale it by the
+		  relative power increase. Or equivalently, just normalise it to the first power_total. 
+		  Then OF or whichever thermal solver can just multiply the field by the nominal power to get the true power density. 
+		  */
+		  normalize_vector(power_density, power_total_initial); 
+		 
+		  std::cout<< "First few values of power_density: " 
+		  << power_density[0]
+		  << ", "
+		  << power_density[1]
+		  << ", "
+		  << power_density[2]
+		  << ", "
+		  << power_density[3]
+		  << ", "
+		  << power_density[4]
+		  <<std::endl;
+	  }
+	    
 	  /*
-	  There are two options for the normalisation of the power distribution: 
-	  1. Pass a normalised field along with scaling information (the integral/total normalised power); then the user can specify
-	  the nominal reactor power from the OF side. 
-	  2. Pass an absolute field, in which case the nominal reactor power must be given to FEMFFUSION at some point. 
-	  */
-	  
-	  
 	  if (this_mpi_process == 0)
 	  {
 		for (unsigned int i=0; i<phi_serial.block(n_groups-1).size(); i++) //use phi_norm to avoid a seg fault!
 		{
 			phi_thermal[i] = phi_serial.block(n_groups-1)[i]; //there are only 7 elements in total, indexed 0 to 6...
 		}
-	  }	  
+	  }	
+	  */	  
 
+	  /*
 	  std::cout<< "First few values of phi_onegroup: " 
 	  << phi_onegroup[0]
 	  << ", "
@@ -2252,22 +2291,9 @@ template <int dim, int n_fe_degree>
 	  << ", "
 	  << phi_onegroup[5]	  
 	  <<std::endl;
+      */
 	  
-	  
-	  std::cout<< "First few values of phi_thermal: " 
-	  << phi_thermal[0]
-	  << ", "
-	  << phi_thermal[1]
-	  << ", "
-	  << phi_thermal[2]
-	  << ", "
-	  << phi_thermal[3]
-	  << ", "
-	  << phi_thermal[4]
-	  << ", "
-	  << phi_thermal[5]	  
-	  <<std::endl;
-	  
+	  /*
 	  std::cout<< "Min and max values of phi_thermal: "
 	  << *std::min_element(phi_thermal.begin(), phi_thermal.end()) 
 	  << ", "
@@ -2279,15 +2305,14 @@ template <int dim, int n_fe_degree>
 	  << ", "
 	  << *std::max_element(phi_onegroup.begin(), phi_onegroup.end())
 	  << std::endl;
+	  */
 	  
  	  //advance precice
 	  std::cout<< "delta_t given to preCICE is: " << time.get_delta_t() << std::endl;
 	  
-	  //Try passing the thermal group instead. Note a std::vector must be passed	  
-	  
 	  if (this_mpi_process == 0)
 	  {
-		adapter.advance(power_dist, time.get_delta_t());
+		adapter.advance(power_density, time.get_delta_t());
 	  }
 	  
 	  //more implicit stuff
@@ -2313,7 +2338,7 @@ template <int dim, int n_fe_degree>
 			   << "   Time = "
 			   << timer.cpu_time() << std::endl;
 			   
-		  cout << " Alt total power: " << power_total_normalised << std::endl;
+		  //cout << " Alt total power: " << power_total_normalised << std::endl;
 
 		  verbose_cout << "   Step Done." << " Time = " << timer.cpu_time()
 					   << " s."
@@ -2393,6 +2418,7 @@ template <int dim, int n_fe_degree>
       << std::endl;
 
     cout << "            Finished in " << timer.cpu_time() << " s." << std::endl;
+	
   }
 
 template class TimeNeutronDiffusion<1, 1> ;

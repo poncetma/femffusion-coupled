@@ -1095,6 +1095,7 @@ void StaticDiffusion<dim, n_fe_degree>::postprocess() {
 			for (unsigned int g = 0; g < n_groups; ++g)
 				normalize_vector(phi_serial[eig].block(g), norm[eig]);
 
+			/*
 			std::cout<< "First few values of the calculated cell-wise power field: " 
 			<< power_per_cell_proper[eig][0]
 			<< ", "
@@ -1106,6 +1107,7 @@ void StaticDiffusion<dim, n_fe_degree>::postprocess() {
 			<< ", "
 			<< power_per_cell_proper[eig][4]			
 			<<std::endl;
+			*/
 			
 			// ------------------------------------------------------------//
 			// ------------------------------------------------------------//

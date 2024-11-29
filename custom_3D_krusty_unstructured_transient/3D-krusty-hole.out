@@ -10,8 +10,8 @@ The Eigenvalues are:
 1.000001e+00 
 
  
-Problem File: custom_3D_krusty_unstructured_transient/3D-krusty-hole.prm
-CPU Time: 6.3125e+00 
+Problem File: ./custom_3D_krusty_unstructured_transient/3D-krusty-hole.prm
+CPU Time: 6.4844e+00 
 Equations: DIFFUSION
 Global Refinements: 0 
 Degree of FE: 1 

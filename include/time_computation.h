@@ -213,8 +213,8 @@ template <int dim, int n_fe_degree>
     std::vector<double> cpu_time;
     double t_end;
     double power_total;
-	double power_total_0;
-	double power_total_normalised;
+	//double power_total_0;
+	// double power_total_normalised;
     double phiMphi;
     double norm0;
 
@@ -264,8 +264,10 @@ template <int dim, int n_fe_degree>
 	const std::string parameter_file = "precice-parameters.prm";
 	
 	//add the avg temperature variable
-	double avg_temperature;
+	double avg_temperature;	
+	double power_total_initial; //needed to save the first "power" computed by FF, to then normalise the rest of the power by. 
 	
+		
     private:	
 	
 	//Also need to define the parameters object that's passed into the Adapter constructor

@@ -101,7 +101,9 @@ namespace Parameters
     std::string write_data_name  = "PowerShape";
 	//Add a config variable to determine if FEMFFUSION needs to read the temperature
 	std::string		read_data_flag = "false"; 
-    
+	
+    //Add a flag for whether or not to do cell-based coupling? 
+	
     //bool        data_consistent  = true;
 
     void

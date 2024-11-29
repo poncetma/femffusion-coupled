@@ -66,7 +66,7 @@ namespace Adapter
     void
     initialize(const DoFHandler<dim> &dof_handler,
                const VectorType &     deal_to_precice,
-			   const std::vector<double> &interface_cell_positions //added this to give the option of cell based mapping
+			   const std::vector<double> & interface_cell_positions //added this to give the option of cell based mapping
 			   );
 
     /**
@@ -168,6 +168,7 @@ namespace Adapter
 
     // These IDs are given by preCICE during initialization
     int n_interface_nodes;
+	int n_interface_cells;
 
     // Dof IndexSets of the global deal.II vectors, containing relevant
     // coupling dof indices
@@ -252,7 +253,7 @@ namespace Adapter
   Adapter<dim, VectorType, ParameterClass>::initialize(
     const DoFHandler<dim> &dof_handler,
     const VectorType &     deal_to_precice,
-	const std::vector<double> &interface_cell_positions
+	const std::vector<double> & interface_cell_positions
 	)
   {
     AssertThrow(
@@ -314,7 +315,7 @@ namespace Adapter
       get_component_dofs(2, coupling_dofs_z_comp);
 
 #endif
-    n_interface_nodes = coupling_dofs_x_comp.n_elements();
+    n_interface_nodes = coupling_dofs_x_comp.n_elements();	
 	//should only count up the number of true elements
 	/*
 	int n_interface_nodes = 0;
@@ -326,10 +327,16 @@ namespace Adapter
 	}
 	*/
 	//n_interface_nodes = coupling_dofs_x_comp.size(); //This is wrong
+	
+	n_interface_cells = dof_handler.get_triangulation().n_active_cells();
 
     std::cout << "\t Number of coupling nodes:     " << n_interface_nodes
               << std::endl;
-
+			  
+	std::cout << "\t Number of coupling cells:     " << n_interface_cells
+              << std::endl;
+	
+	
     // Set up a vector to pass the node positions to preCICE. Each node is
     // specified once. One needs to specify in the precice-config.xml, whether
     // the data is vector valued or not.	
@@ -342,10 +349,14 @@ namespace Adapter
     // vertex
 	
 	//Let's change this since we are dealing with a scalar field——only need the buffers to be of size n_interface_nodes
-    write_data_buffer.resize(n_interface_nodes);    
-	read_data_buffer.resize(n_interface_nodes);
+    //write_data_buffer.resize(n_interface_nodes);    
+	//read_data_buffer.resize(n_interface_nodes);
+	//Also resize the buffers for cell based mapping
+	write_data_buffer.resize(n_interface_cells);    
+	read_data_buffer.resize(n_interface_cells);
 	
-    interface_nodes_ids.resize(n_interface_nodes);
+    //interface_nodes_ids.resize(n_interface_nodes);
+	interface_nodes_ids.resize(n_interface_cells); //swap this to match the number of active cell
 
     // get the coordinates of the interface nodes from deal.ii
     std::map<types::global_dof_index, Point<dim>> support_points;
@@ -372,8 +383,7 @@ namespace Adapter
     // IndexSet with the extracted coupling_dofs.
 
     // preCICE expects all data in the format [x0, y0, z0, x1, y1 ...]
-    int node_position_iterator = 0;
-	 
+    int node_position_counter = 0;	
 	/*
 	//since coupling_dofs_x_comp is now a list of booleans, have to convert this to indices.
 	//I have to assume that the same order is kept.
@@ -383,9 +393,9 @@ namespace Adapter
 		if (coupling_dofs_x_comp[j] == true) //if it's a True index, then count it among the interface nodes
 		{
 			for (int i = 0; i < dim; ++i)
-			  interface_nodes_positions[node_position_iterator * dim + i] = support_points[j][i];
+			  interface_nodes_positions[node_position_counter * dim + i] = support_points[j][i];
 		}
-        ++node_position_iterator;	
+        ++node_position_counter;	
     }
 	*/
     for (auto element : coupling_dofs_x_comp)
@@ -393,30 +403,38 @@ namespace Adapter
 		//support_points evidently contains the points as sub-'vectors'. 
 		if (units_metres) {
 			for (int i = 0; i < dim; ++i)
-			  interface_nodes_positions[node_position_iterator * dim + i] = support_points[element][i]*0.01;					
+			  interface_nodes_positions[node_position_counter * dim + i] = 0.01*support_points[element][i];					
 		}
 		else {
 			for (int i = 0; i < dim; ++i)
-			  interface_nodes_positions[node_position_iterator * dim + i] = support_points[element][i];					
+			  interface_nodes_positions[node_position_counter * dim + i] = support_points[element][i];					
 		}
 		
-		++node_position_iterator;
+		++node_position_counter;
 
         
     }
 	
-	std::cout << "\t First few values of interface_nodes_positions: " 
+	std::cout << "\t First few values of interface_nodes_positions vs interface_cell_positions: " 
 	<< interface_nodes_positions[0] 
+	<< ", "
+	<< interface_cell_positions[0] 
 	<< ", "
 	<< interface_nodes_positions[1] 
 	<< ", "
+	<< interface_cell_positions[1] 
+	<< ", "
 	<< interface_nodes_positions[2] 
+	<< ", "
+	<< interface_cell_positions[2] 
 	<< ", "
 	<< interface_nodes_positions[3] 
 	<< ", "
+	<< interface_cell_positions[3] 
+	<< ", "
 	<< interface_nodes_positions[4] 
 	<< ", "
-	<< interface_nodes_positions[5] 
+	<< interface_cell_positions[4] 	
 	<< std::endl;
 	
 	std::cout << "\t Min and max of interface_nodes_positions: "
@@ -424,19 +442,31 @@ namespace Adapter
 	<< ", "
 	<< *std::max_element(interface_nodes_positions.begin(), interface_nodes_positions.end())
 	<< std::endl;
+	std::cout << "\t Min and max of interface_cell_positions: "
+	<< *std::min_element(interface_cell_positions.begin(), interface_cell_positions.end()) 
+	<< ", "
+	<< *std::max_element(interface_cell_positions.begin(), interface_cell_positions.end())
+	<< std::endl;
 	
-	
+		
 
     // pass node coordinates to precice
     precice.setMeshVertices(mesh_name,
-                            interface_nodes_positions, //x0, y0, z0, x1, y1, z1 ...
+                            //interface_nodes_positions, //x0, y0, z0, x1, y1, z1 ...
+							interface_cell_positions, //swap this in, and see if it works
                             interface_nodes_ids);
 
     // write initial writeData to preCICE if required
     if (precice.requiresInitialData())
       {
         // store initial write_data for precice in write_data_buffer
-        format_deal_to_precice(deal_to_precice);
+        //format_deal_to_precice(deal_to_precice);
+		// switching to cell-based coupling, write to the buffer in a simplified way
+		// without fancy indexing
+		for (int i = 0; i < n_interface_cells; ++i)
+		{
+			write_data_buffer[i] = deal_to_precice[i];		
+		}	  
 
         precice.writeData(mesh_name,
                           write_data_name,
@@ -463,7 +493,12 @@ namespace Adapter
                      relative_read_time,
                      read_data_buffer);
 
-    format_precice_to_deal(precice_to_deal);
+    //format_precice_to_deal(precice_to_deal);
+	// Again make the switch for cell-based coupling
+	for (int i = 0; i < n_interface_cells; ++i)
+    {
+		precice_to_deal[i] = read_data_buffer[i];        
+    }
   }
 
 
@@ -478,7 +513,13 @@ namespace Adapter
     // We have already all IDs and just need to convert our obtained data to
     // the preCICE compatible 'write_data_buffer' vector, which is done in the
     // format_deal_to_precice function.
-    format_deal_to_precice(deal_to_precice); //this will be the field being passed to precice in the given solver
+    
+	//format_deal_to_precice(deal_to_precice); //this will be the field being passed to precice in the given solver
+	//Again make the switch for cell-based coupling
+	for (int i = 0; i < n_interface_cells; ++i)
+	{
+		write_data_buffer[i] = deal_to_precice[i];		
+	}	  
 
     precice.writeData(mesh_name,
                       write_data_name,
@@ -509,7 +550,7 @@ namespace Adapter
     //auto z_comp = coupling_dofs_z_comp.begin();
 
     for (int i = 0; i < n_interface_nodes; ++i)
-      {
+    {
 		/*
         write_data_buffer[dim * i]       = deal_to_precice[*x_comp];
         write_data_buffer[(dim * i) + 1] = deal_to_precice[*y_comp];
@@ -523,7 +564,8 @@ namespace Adapter
 		*/
 		write_data_buffer[i]       = deal_to_precice[*x_comp];
 		++x_comp;
-      }
+    }	  
+	
   }
 
 
