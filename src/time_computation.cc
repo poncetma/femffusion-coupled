@@ -2200,7 +2200,7 @@ template <int dim, int n_fe_degree>
 	  //cell-based coupling is selected in the precice-parameters.prm input file.
 	  
 	  if (this_mpi_process == 0) 
-      {
+      {		  
 		  typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
 		  unsigned int mat_id;
 		  double sigma_f;	  
@@ -2208,9 +2208,11 @@ template <int dim, int n_fe_degree>
 		  double power_cell;
 		  double phi_cell;
 		  power_total = 0.0; //reuse this variable from postprocess_time_step()
+		  double total_volume = 0;
 		  const unsigned int n_q_points = quadrature_formula.size();
 		  std::vector<double> local_phi(n_q_points);
 		  unsigned int c = 0;
+		  
 		  for (; cell != endc; ++cell)
 		  {	
 			  //std::cout <<"where the power density will be computed" << std::endl;			
@@ -2235,26 +2237,32 @@ template <int dim, int n_fe_degree>
 			  }
 			  //std::cout << "total power in cell: "  << power_cell << std::endl;
 
-			  power_density[c] = power_cell/cell_vol;
-			  power_total += power_cell;
+			  //power_density[c] = power_cell/cell_vol; //do the units of cm make a difference for the coupling?
+			  power_density[c] = power_cell; //consider that the units of power_cell are cm^-3*s^-1
+			  
+			  //power_total += power_cell;
+			  power_total += power_cell*cell_vol; //recover units of s^-1 for the integral power
+			  total_volume += cell->measure(); 
 			  
 			  ++c;  	  
 		  }	  
 		  
 		  if (step < 1) { //if it's the first timestep 
 			power_total_initial = power_total; //set the initial total "power"
-			std::cout <<"doing something here" << std::endl;
+			//std::cout <<"doing something here" << std::endl;
 		  }
 		  std::cout << "computed total power: " << power_total << std::endl;
 		  std::cout << "initial total power: " << power_total_initial << std::endl;
+		  
+		  std::cout << "computed total volume: " << total_volume << " cm3" << std::endl;
 		  /*
 		  Properly normalise the power density field (to its volume integral, the total power) and then scale it by the
 		  relative power increase. Or equivalently, just normalise it to the first power_total. 
 		  Then OF or whichever thermal solver can just multiply the field by the nominal power to get the true power density. 
 		  */
-		  normalize_vector(power_density, power_total_initial); 
+		  normalize_vector(power_density, (power_total_initial/total_volume)); 
 		 
-		  std::cout<< "First few values of power_density: " 
+		  std::cout<< "First few values of power_density (normalised): " 
 		  << power_density[0]
 		  << ", "
 		  << power_density[1]
@@ -2265,7 +2273,13 @@ template <int dim, int n_fe_degree>
 		  << ", "
 		  << power_density[4]
 		  <<std::endl;
+		  std::cout<< "Min and max power density: "
+		  << *std::min_element(power_density.begin(), power_density.end()) 
+		  << ", "
+	      << *std::max_element(power_density.begin(), power_density.end())
+	      << std::endl;	  
 	  }
+	  
 	    
 	  /*
 	  if (this_mpi_process == 0)

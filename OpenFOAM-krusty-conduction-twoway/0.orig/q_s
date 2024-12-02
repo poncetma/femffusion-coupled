@@ -29,9 +29,7 @@ boundaryField
 		type	zeroGradient;
 	}
 	heatPipeWalls
-	{
-		//type	fixedValue;
-		//value uniform 1000;
+	{		
 		type	zeroGradient;
 	}
 	topAndBottom

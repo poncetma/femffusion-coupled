@@ -15,6 +15,7 @@ FoamFile
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 isTransient              false;
+nominalPower			4000; //4 kW as per Wei Xiao paper
 
 
 

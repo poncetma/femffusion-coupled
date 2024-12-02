@@ -17,7 +17,7 @@ FoamFile
 
 dimensions      [0 0 0 1 0 0 0];
 
-internalField   uniform 800;
+internalField   uniform 1000;
 
 boundaryField
 {
@@ -32,7 +32,7 @@ boundaryField
 	heatPipeWalls
 	{
 		type	fixedValue;
-		value uniform 800;
+		value uniform 1073.5;
 	}
 	topAndBottom
 	{
