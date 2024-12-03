@@ -1750,6 +1750,56 @@ template <int dim, int n_fe_degree>
 		++c;
 	  }
       data_out.add_data_vector(mat_id_cells, "Material_id");
+		
+	  //try to add the power density in the same way as it's defined in the run() loop	  
+	  //But use a deal.II vector for the power density this time
+	  Vector<double> power_density(dof_handler.get_triangulation().n_active_cells());
+
+	  typename DoFHandler<dim>::active_cell_iterator cell_alt = dof_handler.begin_active();
+	  QGauss<dim> quadrature_formula(n_fe_degree + 1);
+	  FEValues<dim> fe_values(fe, quadrature_formula,
+				update_values | update_quadrature_points
+						| update_volume_elements | update_JxW_values);
+	  unsigned int mat_id;
+	  double sigma_f;	  
+	  double cell_vol;
+	  double power_cell;
+	  double phi_cell;
+	  power_total = 0.0; //reuse this variable from postprocess_time_step()
+	  double total_volume = 0;
+	  const unsigned int n_q_points = quadrature_formula.size();
+	  std::vector<double> local_phi(n_q_points);
+	  c = 0;
+      for (; cell_alt != dof_handler.end(); ++cell_alt) //note the cell iterator is called cell_alt now
+	  {
+		fe_values.reinit(cell_alt);
+		power_cell = 0.0;
+		phi_cell = 0.0;
+		cell_vol = cell_alt->measure();
+		mat_id = materials.get_material_id<dim>(cell_alt);  
+		for (unsigned int g = 0; g < n_groups; g++)
+		{
+			sigma_f = materials.get_sigma_f(g, mat_id);
+			fe_values.get_function_values(phi_serial.block(g),local_phi);				
+			phi_cell = 0.0;
+			for (unsigned int q = 0; q < n_q_points; q++)
+				phi_cell += local_phi[q] * fe_values.JxW(q);
+			//still need to make power_cell actually correspond to the true heat generation rate. 
+			power_cell += sigma_f * phi_cell;
+		}
+		
+			
+		power_density[c] = power_cell; //consider that the units of power_cell are cm^-3*s^-1			  
+			
+		total_volume += cell_vol; 
+			  
+		++c;  
+	  }
+	  
+	  normalize_vector(power_density, (power_total_initial/total_volume)); 
+
+	  data_out.add_data_vector(power_density, "power_density");
+	  
 
       data_out.build_patches(n_out_ref);
 
@@ -2242,7 +2292,7 @@ template <int dim, int n_fe_degree>
 			  
 			  //power_total += power_cell;
 			  power_total += power_cell*cell_vol; //recover units of s^-1 for the integral power
-			  total_volume += cell->measure(); 
+			  total_volume += cell_vol; 
 			  
 			  ++c;  	  
 		  }	  
