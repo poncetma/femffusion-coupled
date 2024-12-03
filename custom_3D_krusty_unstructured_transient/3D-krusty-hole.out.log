@@ -1,7 +1,7 @@
 // Print relevant input parameters
  Problem_File: custom_3D_krusty_unstructured_transient/3D-krusty-hole.prm
- N_FE_Degree: 1
- N_Dofs: 108630
+ N_FE_Degree: 2
+ N_Dofs: 837088
  Matrix-free type: 0
  Solver_Type: bifpam
  EPS_Tolerance: 0.001
@@ -17,8 +17,8 @@
  Applications of preconditioner: 4
 
 // Convergence history
-Vector Time: 3.640625e+00 6.687500e+00 
+Vector Time: 2.267188e+01 8.710938e+01 
  
-Vector Residual: 6.692526e-01 9.021282e-04 
+Vector Residual: 1.107807e-01 1.305094e-04 
  
-CPU Time: 6.688e+00 
+CPU Time: 8.711e+01 

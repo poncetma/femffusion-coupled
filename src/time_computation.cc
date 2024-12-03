@@ -1776,7 +1776,7 @@ template <int dim, int n_fe_degree>
 		power_cell = 0.0;
 		phi_cell = 0.0;
 		cell_vol = cell_alt->measure();
-		mat_id = materials.get_material_id<dim>(cell_alt);  
+		mat_id = materials.get_material_id<dim>(cell_alt);  		
 		for (unsigned int g = 0; g < n_groups; g++)
 		{
 			sigma_f = materials.get_sigma_f(g, mat_id);
@@ -2055,8 +2055,6 @@ template <int dim, int n_fe_degree>
 	//PETScWrappers::MPI::Vector phi_onegroup;
 	std::vector<double> phi_thermal(n_dofs,0.0);
 	//Prepare the actual power distribution. Also, assume that it will be renormalised after it is read by the thermal solver
-	//std::vector<double> power_density(n_dofs, 0.0);
-	//Alternative definition of power_density, though n_dofs should equal n_active_cells
 	std::vector<double> power_density(n_interface_cells, 0.0);
 	
 	
@@ -2135,19 +2133,19 @@ template <int dim, int n_fe_degree>
 				//NOTE! There is a problem here in case of node based coupling, because there are fewer cells than n_dofs!		
 			
 			cout << "Computing the average temperature: " << std::endl;
-			double volume = 0.0;
+			double total_volume = 0.0;
 			avg_temperature = 800.0;			
 			// Iterate over every cell
 			unsigned int c = 0;
 			typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
 			for (; cell != endc; ++cell)
 			{
-				volume += cell->measure();
+				total_volume += cell->measure();
 				
 				avg_temperature += temperature[c]*cell->measure(); //should work perfectly in cell based coupling
 				++c;
 			}			
-			avg_temperature = avg_temperature/volume;
+			avg_temperature = avg_temperature/total_volume;
 			cout << avg_temperature << "K" << std::endl;
 			//also compute the simple mean temperature (not volume weighted), for comparison. 
 			//avg_temperature = std::accumulate(temperature.begin(), temperature.end(), 0.0)/temperature.size();
@@ -2246,19 +2244,17 @@ template <int dim, int n_fe_degree>
 		
       } 
 	  
-	  //Set up the cell-based power density field. This will be passed to preCICE only if 
-	  //cell-based coupling is selected in the precice-parameters.prm input file.
-	  
+	  //Set up the cell-based power density field.	  
 	  if (this_mpi_process == 0) 
       {		  
 		  typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
 		  unsigned int mat_id;
-		  double sigma_f;	  
+		  double sigma_f = 0.0;	  
 		  double cell_vol;
 		  double power_cell;
 		  double phi_cell;
 		  power_total = 0.0; //reuse this variable from postprocess_time_step()
-		  double total_volume = 0;
+		  double fissile_volume = 0.0;
 		  const unsigned int n_q_points = quadrature_formula.size();
 		  std::vector<double> local_phi(n_q_points);
 		  unsigned int c = 0;
@@ -2277,40 +2273,38 @@ template <int dim, int n_fe_degree>
 			  {
 				sigma_f = materials.get_sigma_f(g, mat_id);
 				
-				fe_values.get_function_values(phi_serial.block(g),
-										local_phi);				
+				fe_values.get_function_values(phi_serial.block(g), local_phi);				
 				phi_cell = 0.0;
 				for (unsigned int q = 0; q < n_q_points; q++)
 					phi_cell += local_phi[q] * fe_values.JxW(q);
 				//still need to make power_cell actually correspond to the true heat generation rate. 
 				power_cell += sigma_f * phi_cell;
 			  }
-			  //std::cout << "total power in cell: "  << power_cell << std::endl;
-
-			  //power_density[c] = power_cell/cell_vol; //do the units of cm make a difference for the coupling?
+			  
 			  power_density[c] = power_cell; //consider that the units of power_cell are cm^-3*s^-1
 			  
-			  //power_total += power_cell;
 			  power_total += power_cell*cell_vol; //recover units of s^-1 for the integral power
-			  total_volume += cell_vol; 
+			  if (sigma_f > 1e-6) {
+				fissile_volume += cell_vol; 
+			  }
 			  
 			  ++c;  	  
 		  }	  
 		  
 		  if (step < 1) { //if it's the first timestep 
-			power_total_initial = power_total; //set the initial total "power"
-			//std::cout <<"doing something here" << std::endl;
+			power_total_initial = power_total; //set the initial total "power"			
 		  }
 		  std::cout << "computed total power: " << power_total << std::endl;
 		  std::cout << "initial total power: " << power_total_initial << std::endl;
 		  
-		  std::cout << "computed total volume: " << total_volume << " cm3" << std::endl;
+		  std::cout << "computed total fissile volume: " << fissile_volume << " cm3" << std::endl;
 		  /*
-		  Properly normalise the power density field (to its volume integral, the total power) and then scale it by the
+		  Normalise the power density field so it has an average value of 1.0 and then scale it by the
 		  relative power increase. Or equivalently, just normalise it to the first power_total. 
-		  Then OF or whichever thermal solver can just multiply the field by the nominal power to get the true power density. 
+		  Then OF or whichever thermal solver can just multiply the field by the nominal power and divide
+	      by its own computed fissile volume to get the true power density.
 		  */
-		  normalize_vector(power_density, (power_total_initial/total_volume)); 
+		  normalize_vector(power_density, (power_total_initial/fissile_volume)); 
 		 
 		  std::cout<< "First few values of power_density (normalised): " 
 		  << power_density[0]
@@ -2330,47 +2324,7 @@ template <int dim, int n_fe_degree>
 	      << std::endl;	  
 	  }
 	  
-	    
-	  /*
-	  if (this_mpi_process == 0)
-	  {
-		for (unsigned int i=0; i<phi_serial.block(n_groups-1).size(); i++) //use phi_norm to avoid a seg fault!
-		{
-			phi_thermal[i] = phi_serial.block(n_groups-1)[i]; //there are only 7 elements in total, indexed 0 to 6...
-		}
-	  }	
-	  */	  
-
-	  /*
-	  std::cout<< "First few values of phi_onegroup: " 
-	  << phi_onegroup[0]
-	  << ", "
-	  << phi_onegroup[1]
-	  << ", "
-	  << phi_onegroup[2]
-	  << ", "
-	  << phi_onegroup[3]
-	  << ", "
-	  << phi_onegroup[4]
-	  << ", "
-	  << phi_onegroup[5]	  
-	  <<std::endl;
-      */
-	  
-	  /*
-	  std::cout<< "Min and max values of phi_thermal: "
-	  << *std::min_element(phi_thermal.begin(), phi_thermal.end()) 
-	  << ", "
-	  << *std::max_element(phi_thermal.begin(), phi_thermal.end())
-	  << std::endl;
-	  
-	  std::cout<< "Min and max values of phi_onegroup: "
-	  << *std::min_element(phi_onegroup.begin(), phi_onegroup.end()) 
-	  << ", "
-	  << *std::max_element(phi_onegroup.begin(), phi_onegroup.end())
-	  << std::endl;
-	  */
-	  
+ 
  	  //advance precice
 	  std::cout<< "delta_t given to preCICE is: " << time.get_delta_t() << std::endl;
 	  

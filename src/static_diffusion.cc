@@ -1024,7 +1024,7 @@ void StaticDiffusion<dim, n_fe_degree>::postprocess() {
 				volume_per_assembly[index] += vol;
 				
 			}	
-			std::cout << "The (first) quad point of the last cell is " << quadpoint << std::endl;
+			std::cout << "The first quad point of the last cell is " << quadpoint << std::endl;
 			
 			/*
 			//Do this instead of modifying the loop above
@@ -1452,15 +1452,13 @@ void StaticDiffusion<dim, n_fe_degree>::output_results() const {
 	for (unsigned int eig = 0; eig < n_eigenvalues; ++eig)
 		data_out.add_data_vector(power_per_cell[eig],
 				"Power_eig" + num_to_str(eig + 1));
-				//add the cell-wise power data
-	for (unsigned int eig = 0; eig < n_eigenvalues; ++eig) //a weird error happens here if std::vector type is used for the data vectors
-		data_out.add_data_vector(power_per_cell_proper[eig],
-				"Power_eig_proper" + num_to_str(eig + 1));	
+				//add the cell-wise power data	
 	for (unsigned int eig = 0; eig < n_eigenvalues; ++eig)
 		for (unsigned int g = 0; g < n_groups; ++g)
 			data_out.add_data_vector(flux_per_cell[eig][g],
 					"phi_assembly_g_" + num_to_str(g) + "_eig"
 							+ num_to_str(eig));
+
 	for (unsigned int eig = 0; eig < n_eigenvalues; ++eig)
 		for (unsigned int g = 0; g < n_groups; ++g)
 			data_out.add_data_vector(phi_per_cell[eig][g],

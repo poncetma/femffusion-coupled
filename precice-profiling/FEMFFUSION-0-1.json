@@ -3,9 +3,9 @@
   "name": "FEMFFUSION",
   "rank": "0",
   "size": "1",
-  "unix_us": "1733218050756333",
-  "tinit": "2024-12-03T10:27:30.333",
+  "unix_us": "1733231799001774",
+  "tinit": "2024-12-03T14:16:39.774",
   "mode": "fundamental"
   },
   "events":[
-  
+  {"et":"n","en":"construction","eid":0},{"et":"b","eid":0,"ts":47},{"et":"n","en":"construction/configure","eid":1},{"et":"b","eid":1,"ts":55},{"et":"e","eid":1,"ts":9853},{"et":"n","en":"construction/startProfilingBackend","eid":2},{"et":"n","en":"_GLOBAL","eid":3},{"et":"b","eid":3,"ts":0},{"et":"e","eid":0,"ts":10671},{"et":"n","en":"solver.initialize","eid":4},{"et":"b","eid":4,"ts":10674},{"et":"e","eid":4,"ts":199475994},{"et":"n","en":"initialize","eid":5},{"et":"b","eid":5,"ts":199477265},{"et":"n","en":"initialize/preprocess.FF-Mesh","eid":6},{"et":"n","en":"initialize/m2n.requestPrimaryRankConnection.TH","eid":7},{"et":"b","eid":7,"ts":199488634},{"et":"e","eid":7,"ts":199517892},{"et":"n","en":"initialize/partition.prepareMesh.FF-Mesh","eid":8},{"et":"n","en":"initialize/partition.gatherMesh.FF-Mesh","eid":9},{"et":"n","en":"initialize/partition.sendGlobalMesh.FF-Mesh","eid":10},{"et":"n","en":"initialize/m2n.requestSecondaryRanksConnection","eid":11},{"et":"n","en":"initialize/m2n.exchangeVertexDistribution","eid":12},{"et":"n","en":"initialize/m2n.broadcastVertexDistributions","eid":13},{"et":"n","en":"initialize/m2n.buildCommunicationMap","eid":14},{"et":"n","en":"initialize/m2n.createCommunications","eid":15},{"et":"n","en":"initialize/m2n.receiveData","eid":16},{"et":"e","eid":5,"ts":218188197},{"et":"n","en":"solver.advance","eid":17},{"et":"b","eid":17,"ts":218189753},{"et":"e","eid":17,"ts":728299653},{"et":"n","en":"advance","eid":18},{"et":"b","eid":18,"ts":728300646},{"et":"n","en":"advance/m2n.sendData","eid":19},{"et":"n","en":"advance/m2n.receiveData","eid":20},{"et":"e","eid":18,"ts":728934565},{"et":"b","eid":17,"ts":728934567},{"et":"e","eid":17,"ts":1205329998},{"et":"b","eid":18,"ts":1205330782},{"et":"e","eid":18,"ts":1205994338},{"et":"b","eid":17,"ts":1205994340},{"et":"e","eid":17,"ts":1643593627},{"et":"b","eid":18,"ts":1643593654},{"et":"e","eid":18,"ts":1644235973},{"et":"b","eid":17,"ts":1644235974},{"et":"e","eid":17,"ts":2054524194},{"et":"b","eid":18,"ts":2054526343},{"et":"e","eid":18,"ts":2055167858},{"et":"b","eid":17,"ts":2055167860},{"et":"e","eid":17,"ts":2468815673},{"et":"b","eid":18,"ts":2468816627}
