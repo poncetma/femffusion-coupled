@@ -12,5 +12,5 @@ end
 
 subsection precice configuration
   set Write data name = myScalar
-  set Read data flag = false
+  set Read data flag = true
 end

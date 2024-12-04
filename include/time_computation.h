@@ -265,6 +265,7 @@ template <int dim, int n_fe_degree>
 	
 	//add the avg temperature variable
 	double avg_temperature;	
+	std::vector<double> temperature; //for the temperature field read from preCICE
 	double power_total_initial; //needed to save the first "power" computed by FF, to then normalise the rest of the power by. 
 	
 		
@@ -276,6 +277,10 @@ template <int dim, int n_fe_degree>
     Adapter::Adapter<dim, std::vector<double>, Parameters::AllParameters> adapter; //changed the VectorType
 	//Adapter::Adapter<dim, Vector<double>, Parameters::AllParameters> adapter;
 	
+	// Alias for all time dependent variables, which should be saved/reloaded
+    // in case of an implicit coupling. This vector is directly used in the
+    // Adapter class
+    std::vector<std::vector<double>* > state_variables;
   };
 
 #endif /* TIME_COMPUTATION_H_ */

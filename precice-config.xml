@@ -53,7 +53,8 @@
   </participant>
 
   <m2n:sockets acceptor="FEMFFUSION" connector="TH" exchange-directory="/home/marito/femffusion-github-coupled" />
-
+	
+	<!--
   <coupling-scheme:serial-explicit>
     <time-window-size value="0.01" />
     <max-time value="0.1" />
@@ -61,4 +62,22 @@
     <exchange data="myScalar" mesh="FF-Mesh" from="FEMFFUSION" to="TH" />    
 	<exchange data="Temperature" mesh="FF-Mesh" from="TH" to="FEMFFUSION" />    
   </coupling-scheme:serial-explicit>
+	-->
+
+  <coupling-scheme:parallel-implicit>
+  <participants first="FEMFFUSION" second="TH"/>
+  <time-window-size value="0.01" />
+  <max-time value="0.1" />
+  <exchange data="myScalar" mesh="FF-Mesh" from="FEMFFUSION" to="TH" />    
+  <exchange data="Temperature" mesh="FF-Mesh" from="TH" to="FEMFFUSION" /> 
+  <max-iterations value="100"/>
+  <relative-convergence-measure limit="1e-3" data="myScalar" mesh="FF-Mesh"/>
+  <relative-convergence-measure limit="1e-3" data="Temperature" mesh="FF-Mesh"/>
+  <!--
+  <acceleration:IQN-ILS>
+            ...
+  </acceleration:IQN-ILS>
+  -->
+  </coupling-scheme:parallel-implicit>
+
 </precice-configuration>

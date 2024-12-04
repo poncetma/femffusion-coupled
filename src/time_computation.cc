@@ -1768,23 +1768,28 @@ template <int dim, int n_fe_degree>
 	  power_total = 0.0; //reuse this variable from postprocess_time_step()
 	  double total_volume = 0;
 	  const unsigned int n_q_points = quadrature_formula.size();
+	  double total_quad_weight;
 	  std::vector<double> local_phi(n_q_points);
 	  c = 0;
       for (; cell_alt != dof_handler.end(); ++cell_alt) //note the cell iterator is called cell_alt now
 	  {
 		fe_values.reinit(cell_alt);
-		power_cell = 0.0;
-		phi_cell = 0.0;
+		power_cell = 0.0;		
 		cell_vol = cell_alt->measure();
 		mat_id = materials.get_material_id<dim>(cell_alt);  		
 		for (unsigned int g = 0; g < n_groups; g++)
 		{
 			sigma_f = materials.get_sigma_f(g, mat_id);
 			fe_values.get_function_values(phi_serial.block(g),local_phi);				
-			phi_cell = 0.0;
-			for (unsigned int q = 0; q < n_q_points; q++)
+			
+			phi_cell = 0.0;				
+			total_quad_weight = 0.0;
+			for (unsigned int q = 0; q < n_q_points; q++){
 				phi_cell += local_phi[q] * fe_values.JxW(q);
-			//still need to make power_cell actually correspond to the true heat generation rate. 
+				total_quad_weight += fe_values.JxW(q);
+			}
+			phi_cell /= total_quad_weight;
+			
 			power_cell += sigma_f * phi_cell;
 		}
 		
@@ -2007,7 +2012,7 @@ template <int dim, int n_fe_degree>
  * @brief
  */
 template <int dim, int n_fe_degree>
-  void TimeNeutronDiffusion<dim, n_fe_degree>::run ()
+  void TimeNeutronDiffusion<dim, n_fe_degree>::run()
   {	
     cout << "------------ START OF THE TIME LOOP ------------------"
          << std::endl;
@@ -2104,56 +2109,72 @@ template <int dim, int n_fe_degree>
 	//prepare a vector for the coupled temperature field
 	//std::vector<double> temperature(n_dofs,0.0);
 		//if using cell-based coupling, the size of the temperature field has to match
-	std::vector<double> temperature(n_interface_cells,0.0); 
+	temperature.resize(n_interface_cells); 
+
+	//save the addresses of state variables to a vector which can be passed to the adapter class
+	state_variables = {&power_density, &temperature};
 	
 	//while (t_end - sim_time > -1e-12)
 	std::cout << "Successfully initialised preCICE." << std::endl;
 	while (adapter.precice.isCouplingOngoing()) //replace with a preCICE-controlled boolean
     {
-	  //implicit coupling stuff
-	  //adapter.save_current_state_if_required(state_variables, time);
+	  // In case of an implicit coupling, we need to store time dependent
+      // data, in order to reload it later. The decision, whether it is
+      // necessary to store the data is handled by preCICE as well
+	  adapter.save_current_state_if_required(state_variables, time);
 	  
 	  //Completely replacing the time control normally used by FF
       time.increment(); 
 	  
 	        // ------------------------------------------------------------------------
       // Calculations for the next step:
+	  
+	  /*
+	  Read in the temperature field from an external solver and use it to compute the average temperature. 
+	  Note for KRUSTY, there is a single region so it's sufficient to integrate over the whole volume.
 
-	  // Read in the temperature field from an external solver 
-	  // and use it to compute the average temperature. 
-	  // Note for KRUSTY, there is a single region so it's sufficient to 
-	  // integrate over the whole volume
+	  To extend it to multiple regions, need to consider all materials whether they are fissile or not. 
+	  avg_temperature in this case should be a vecotor which is sized based on the number of materials.
+	  Then the materialID can be fetced during the cell iteration to determine which element in avg_temperature
+	  should be computed. 
+
+	  The temperature_feedback perturbation will also need to be modified, however, to go through the respective materials. 
+	  */
 	  if (adapter.read_data_flag == "true") { 
-		if (this_mpi_process == 0) //this check is important!
+		if (this_mpi_process == 0) 
 		{
-			cout << "Reading temperature field" << std::endl;
+			cout << "Selected two-way coupling. Reading temperature field..." << std::endl;
 			adapter.read_data(time.get_delta_t(), temperature);
 				
 			//compute the cell volume weighted average
-				//NOTE! There is a problem here in case of node based coupling, because there are fewer cells than n_dofs!		
+			//NOTE! There is a problem here in case of node based coupling, because there are fewer cells than n_dofs!					
 			
-			cout << "Computing the average temperature: " << std::endl;
 			double total_volume = 0.0;
-			avg_temperature = 800.0;			
+			avg_temperature = 0.0;			
 			// Iterate over every cell
 			unsigned int c = 0;
 			typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
 			for (; cell != endc; ++cell)
 			{
-				total_volume += cell->measure();
-				
+				total_volume += cell->measure();				
 				avg_temperature += temperature[c]*cell->measure(); //should work perfectly in cell based coupling
+
 				++c;
 			}			
-			avg_temperature = avg_temperature/total_volume;
-			cout << avg_temperature << "K" << std::endl;
+			avg_temperature /= total_volume;
+			if (avg_temperature < 1.0) {
+				//if received a field of zeros, set to the default temperature
+				avg_temperature = 1088.0;
+			}
+			cout << "The average temperature is " << avg_temperature << " K" << std::endl;
+			
 			//also compute the simple mean temperature (not volume weighted), for comparison. 
 			//avg_temperature = std::accumulate(temperature.begin(), temperature.end(), 0.0)/temperature.size();
 			//cout << "Simple mean of temperatures: " << avg_temperature << std::endl;
 		}
 	  }
 	  else {
-		  cout << "One-way coupling only" << std::endl;
+		  cout << "Selected one-way coupling only." << std::endl;
 	  }
 	  //
 	  
@@ -2258,6 +2279,7 @@ template <int dim, int n_fe_degree>
 		  const unsigned int n_q_points = quadrature_formula.size();
 		  std::vector<double> local_phi(n_q_points);
 		  unsigned int c = 0;
+		  double total_quad_weight;
 		  
 		  for (; cell != endc; ++cell)
 		  {	
@@ -2265,8 +2287,7 @@ template <int dim, int n_fe_degree>
 			  //with interface_cell_positions used for mesh mapping instead of interface_nodes_positions,
 			  //use the same cell iteration approach to get the power density 
 			  fe_values.reinit(cell);
-			  power_cell = 0.0;
-			  phi_cell = 0.0;
+			  power_cell = 0.0;			  
 			  cell_vol = cell->measure();
 			  mat_id = materials.get_material_id<dim>(cell);  
 			  for (unsigned int g = 0; g < n_groups; g++)
@@ -2274,9 +2295,24 @@ template <int dim, int n_fe_degree>
 				sigma_f = materials.get_sigma_f(g, mat_id);
 				
 				fe_values.get_function_values(phi_serial.block(g), local_phi);				
-				phi_cell = 0.0;
+				/*
+				phi_cell = 0.0;	
 				for (unsigned int q = 0; q < n_q_points; q++)
 					phi_cell += local_phi[q] * fe_values.JxW(q);
+				*/
+				//Switch to just taking the flux value at one q-point, since I showed that this greatly improves the fidelity for some reason
+				//phi_cell = local_phi[0];
+				
+				//Changed it so that now we get a true average, dividing by the total weight of the quadrature points. 
+				//This makes a huge difference to the mapped power density
+				phi_cell = 0.0;				
+				total_quad_weight = 0.0;
+				for (unsigned int q = 0; q < n_q_points; q++){
+					phi_cell += local_phi[q] * fe_values.JxW(q);
+					total_quad_weight += fe_values.JxW(q);
+				}
+				phi_cell /= total_quad_weight;
+
 				//still need to make power_cell actually correspond to the true heat generation rate. 
 				power_cell += sigma_f * phi_cell;
 			  }
@@ -2333,8 +2369,8 @@ template <int dim, int n_fe_degree>
 		adapter.advance(power_density, time.get_delta_t());
 	  }
 	  
-	  //more implicit stuff
-	  //adapter.reload_old_state_if_required(state_variables, time);
+	  //only executed in implicit coupling
+	  adapter.reload_old_state_if_required(state_variables, time);
 	  
 	  // At last, we ask preCICE, whether this coupling time step (= time
       // window in preCICE terms) is finished and write the result files

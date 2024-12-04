@@ -754,7 +754,7 @@ template <int dim>
 	std::vector<double> new_xsec(n_groups);
 	//std::vector<std::vector<double>> new_xsec_all(4,std::vector<double>(n_groups));
 	
-	double nominal_temperature = 800.0; //ought to be automaticlly obtained from somewhere, e.g. input file
+	double nominal_temperature = 1088.0; //ought to be automaticlly obtained from somewhere, e.g. input file
 	xs_pert_name = "sigma_f"; //Normally, this would be read from the input file for a perturbation 
 	
 	//There is no mat_chan vector describing the materials to be changed, as there is below. 
@@ -764,7 +764,7 @@ template <int dim>
 		for (unsigned int ng = 0; ng < n_groups; ng++)
 		{
 			new_xsec[ng] =	xsec_init[ng][nmat]
-			//let (-0.01*xsec_init) be the slope of the linear interpolation, for now
+			//let (-0.01*xsec_init) be the slope of the linear interpolation, for now (every 1 K temp deviation will force a 1% change in Sigma_f)
 			+ (-0.01*xsec_init[ng][nmat])*(avg_temperature-nominal_temperature);		
 		}		
 		
@@ -773,7 +773,7 @@ template <int dim>
   }
 
 /**
- * @brief Perturbate a xsec with a function
+ * @brief Perturb a xsec with a function
  */
 template<int dim>
 void Perturbation<dim>::apply_function_to_perturb(double sim_time)
