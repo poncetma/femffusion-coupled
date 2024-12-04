@@ -1766,7 +1766,7 @@ template <int dim, int n_fe_degree>
 	  double power_cell;
 	  double phi_cell;
 	  power_total = 0.0; //reuse this variable from postprocess_time_step()
-	  double total_volume = 0;
+	  double fissile_volume = 0;
 	  const unsigned int n_q_points = quadrature_formula.size();
 	  double total_quad_weight;
 	  std::vector<double> local_phi(n_q_points);
@@ -1795,13 +1795,16 @@ template <int dim, int n_fe_degree>
 		
 			
 		power_density[c] = power_cell; //consider that the units of power_cell are cm^-3*s^-1			  
-			
-		total_volume += cell_vol; 
+		
+		if (sigma_f > 1e-6) 
+		{
+			fissile_volume += cell_vol; 
+		}
 			  
 		++c;  
 	  }
 	  
-	  normalize_vector(power_density, (power_total_initial/total_volume)); 
+	  normalize_vector(power_density, (power_total_initial/fissile_volume)); 
 
 	  data_out.add_data_vector(power_density, "power_density");
 	  
@@ -2078,6 +2081,7 @@ template <int dim, int n_fe_degree>
 		//compute the average of the quadrature points of this cell
 			//Note it may be possible to use a "CellAccessor" instead, to then obtain the cell vertices. 
 			//But for first order elements, this should be equivalent
+			//For higher order elements, this is inefficient at best and incorrect at worst
 		std::vector<double> centre_point(dim, 0.0);
 		
 		for (unsigned int i=0; i < quadpoints.size(); i++) {
@@ -2086,8 +2090,7 @@ template <int dim, int n_fe_degree>
 			if (dim == 3) {
 				centre_point[2] += quadpoints[i][2];
 			}
-		}	
-		
+		}			
 		centre_point[0] /= quadpoints.size();
 		centre_point[1] /= quadpoints.size();
 		if (dim == 3) {
@@ -2215,54 +2218,11 @@ template <int dim, int n_fe_degree>
 	  BlockVector<double> phi_norm_serial;
 	  phi_norm_serial.reinit(n_groups, n_dofs);
 	  
-	  
-	  // unsigned int mat_id;
-	  // double sigma_f = 0.0;
+
 	  for (unsigned int g = 0; g < n_groups; g++)
 	  {
 		phi_norm_serial.block(g) = phi_norm.block(g);
 		phi_serial.block(g) = phi.block(g); //these are used for the newer calculation of power density as well!
-		
-		// Sum up the groupwise fluxes to compute the one-group flux
-	  	// std::vector<double> temp_vector; //initialise empty temp vector, use std namespace as it is easier to manipulate. 
-	    
-		// get the sigma_f (assuming there is only one that's non-zero)
-		// One could just fetch it from material 0 directly (hardcoded), but this is a bit more general.
-		
-		// typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
-		// for (; cell != endc; ++cell)
-		// {
-			// mat_id = materials.get_material_id<dim>(cell);
-			// sigma_f = materials.get_sigma_f(g, mat_id);
-			// if (sigma_f > 1e-6) 
-			// {
-				// std::cout << "Using sigma_f: " << sigma_f << " for power distribution " << std::endl;
-				// break; //stop looping if a suitable fission xs is found
-			// }				
-		// }
-		
-		// if (this_mpi_process == 0)
-		// {
-			// for (unsigned int i = 0; i < phi_norm_serial.block(g).size(); i++) //Since there doesn't seem to be any automatic type conversion, I need to populate the elements of temp_vector myself
-			// {
-				// phi_onegroup[i] += phi_norm_serial.block(g)[i];		
-				
-				// /*
-				// Attempts in the steady-state calculation class (static_diffusion.cc) have shown that the simplest way to map
-				// the power distribution (assuming that, from the OF side, the heat source is restricted to the monolith) is to 
-				// identify the fission cross-sections belonging to the fuel and do the "power" calculation over the whole FF mesh 
-				// here (sum of sigma_f(g)*phi_g)), even if the mesh extends beyond the monolith. Then there will be a fictitious
-				// non-zero power density outside the fuel, but this will not be seen by OF. The part within the fuel, however,
-				// will be correct. There is no need to iterate over all the cells and calculate cell-wise fluxes. 
-				
-				// This method should work fine for KRUSTY, but will run into problems when there are multiple fissile regions with different
-				// fission cross-sections
-				// */
-				
-				// // power_density[i] += sigma_f*phi_serial.block(g)[i]; //don't want the flux to be normalised in this case, so use phi_serial
-			// }
-		// }	  
-		
       } 
 	  
 	  //Set up the cell-based power density field.	  
@@ -2312,9 +2272,8 @@ template <int dim, int n_fe_degree>
 					total_quad_weight += fe_values.JxW(q);
 				}
 				phi_cell /= total_quad_weight;
-
-				//still need to make power_cell actually correspond to the true heat generation rate. 
-				power_cell += sigma_f * phi_cell;
+				
+				power_cell += sigma_f * phi_cell; 
 			  }
 			  
 			  power_density[c] = power_cell; //consider that the units of power_cell are cm^-3*s^-1
@@ -2341,6 +2300,7 @@ template <int dim, int n_fe_degree>
 	      by its own computed fissile volume to get the true power density.
 		  */
 		  normalize_vector(power_density, (power_total_initial/fissile_volume)); 
+		  
 		 
 		  std::cout<< "First few values of power_density (normalised): " 
 		  << power_density[0]
@@ -2424,9 +2384,11 @@ template <int dim, int n_fe_degree>
 
 		  reinit_step++;
 		  step++;
-
+		  
+		  /* //commenting this out as delta_t is no longer being used for anything. 
 		  if (step % out_interval == 0)
 			cout << "   Update the time step...    " << delta_t[step] << std::endl;
+		  */
 
 		  sim_time += delta_t[step]; //Don't think I need to delete this.
 
