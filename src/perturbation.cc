@@ -45,8 +45,10 @@ template <int dim>
 
 //    mat_changing = prm.get_integer("Material_Changing") - 1;
     parse_vector(prm.get("Material_Changing"), mat_changing);
-    for (unsigned int i=0; i<mat_changing.size(); i++)
-    mat_changing[i]=mat_changing[i]-1;
+    /* //getting rid of this——the user is smart enough to start the index at 0
+	for (unsigned int i=0; i<mat_changing.size(); i++)
+      mat_changing[i]=mat_changing[i]-1;
+	*/ 
     group_changing = prm.get_integer("Group_Changing") - 1;
     xs_pert_name = prm.get("XS_Name");
     lower_case(xs_pert_name);
@@ -749,26 +751,41 @@ template <int dim>
 template <int dim>
   void Perturbation<dim>::apply_temp_feedback (double avg_temperature) //Don't need to pass in the sim_time as it's an autonomous feedback
   {
+	cout << "Temperature perturbabation initiated." << std::endl;
+
 	//Compute the new XSs based on the avg temperature passed in, relative to the baseline
 	//Copying from the modify_xsec() function below, used for perturbations
 	std::vector<double> new_xsec(n_groups);
 	//std::vector<std::vector<double>> new_xsec_all(4,std::vector<double>(n_groups));
 	
 	double nominal_temperature = 1088.0; //ought to be automaticlly obtained from somewhere, e.g. input file
-	xs_pert_name = "sigma_f"; //Normally, this would be read from the input file for a perturbation 
 	
-	//There is no mat_chan vector describing the materials to be changed, as there is below. 
+	//Use the mat_chaning vector so the user can specify which materials they want to be temperature-sensitive.
 	//We will just apply a blanket perturbation to fission XSs as a function of the temperature
-	for (int nmat = 0; nmat < static_cast<int>( materials.get_n_mats() ); nmat++)
+	//for (int nmat = 0; nmat < static_cast<int>( materials.get_n_mats() ); nmat++) //apparently these conditions break everything
+	for (unsigned int nm = 0; nm < mat_changing.size(); nm++)
 	{	
 		for (unsigned int ng = 0; ng < n_groups; ng++)
 		{
-			new_xsec[ng] =	xsec_init[ng][nmat]
-			//let (-0.01*xsec_init) be the slope of the linear interpolation, for now (every 1 K temp deviation will force a 1% change in Sigma_f)
-			+ (-0.01*xsec_init[ng][nmat])*(avg_temperature-nominal_temperature);		
-		}		
+			//new_xsec[ng] = xsec_init[ng][nm]; //null case
+			new_xsec[ng] = xsec_init[ng][nm]*(1-1e-4*(avg_temperature-nominal_temperature));
+			//new_xsec[ng] = materials.get_nu_sigma_f(ng, nmat)*(1-1e-5*(avg_temperature-nominal_temperature));
+
+			//new_xsec[ng] =	xsec_init[ng][nmat]*(1-0.01*(avg_temperature-nominal_temperature));
+			//every 1 K temp deviation will force a 1% change in Sigma_f
+		}				
+		cout << "The initial nu-sigma_f in material " << nm 
+		<< " for group 0 is " 
+		<< materials.get_nu_sigma_f(0, nm) 
+		<< " and the perturbed one at this timestep is " 
+		<< new_xsec[0] 
+		<< std::endl;
 		
-		materials.modify_xsec(xs_pert_name, nmat, new_xsec);
+		//Note that when selecting sigma_f as the perturbation, this function actually expects to get the value of nu_sigma_f
+		if (xs_pert_name == "sigma_f") {
+			materials.modify_xsec(xs_pert_name, nm, new_xsec);
+			cout << "Modifying material XS" << std::endl;
+		}
 	}
   }
 
@@ -817,6 +834,8 @@ void Perturbation<dim>::modify_xsec(double sim_time, std::vector<int> mat_chan)
 			continue;
 
 		nmat = mat_chan[nm];
+		
+		cout << "Changing a material..." << std::endl;
 
 		// The xs_amplitudes in the previous inputs (12/2020) are in %
 		if (perturbation_function == "Sinus")
@@ -866,7 +885,7 @@ void Perturbation<dim>::modify_xsec(double sim_time, std::vector<int> mat_chan)
 			for (unsigned int ng = 0; ng < n_groups; ng++)
 			{
 				if (sim_time > 0.0)
-					new_xsec[ng] = xsec_init[ng][nmat] + 1e-4;
+					new_xsec[ng] = xsec_init[ng][nmat] + 1e-4; 
 				else
 					new_xsec[ng] = xsec_init[ng][nmat];
 			}

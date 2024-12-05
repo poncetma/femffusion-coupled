@@ -1408,7 +1408,7 @@ template <int dim, int n_fe_degree>
       unsigned int n_cells_out = n_assemblies;
       double power_cell = 0;
       double phi_cell;
-      double sigma_f;
+      double sigma_f = 0.0;
 
       // Initialize and resize the vectors where it is stored the solution
       power_per_assembly.resize(1, std::vector<double>(n_cells_out, 0.0));
@@ -1761,7 +1761,7 @@ template <int dim, int n_fe_degree>
 				update_values | update_quadrature_points
 						| update_volume_elements | update_JxW_values);
 	  unsigned int mat_id;
-	  double sigma_f;	  
+	  double sigma_f = 0.0;	  
 	  double cell_vol;
 	  double power_cell;
 	  double phi_cell;
@@ -2153,20 +2153,40 @@ template <int dim, int n_fe_degree>
 			//NOTE! There is a problem here in case of node based coupling, because there are fewer cells than n_dofs!					
 			
 			double total_volume = 0.0;
-			avg_temperature = 0.0;			
+			avg_temperature = 0.0;						
+			double sigma_f = 0.0;
+			unsigned int mat_id; 
 			// Iterate over every cell
 			unsigned int c = 0;
-			typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
+			typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();			
 			for (; cell != endc; ++cell)
 			{
-				total_volume += cell->measure();				
-				avg_temperature += temperature[c]*cell->measure(); //should work perfectly in cell based coupling
+				//total_volume += cell->measure();				
+				//avg_temperature += temperature[c]*cell->measure(); //should work perfectly in cell based coupling
+
+				//quick test——try ignoring non-fissile regions like the hole in KRUSTY
+				mat_id = materials.get_material_id<dim>(cell);  
+				sigma_f = materials.get_sigma_f(0, mat_id);	//just get the fast group
+				if (sigma_f > 1e-6) { 
+					avg_temperature += temperature[c]*cell->measure(); //should work perfectly in cell based coupling
+					total_volume += cell->measure();				
+				}
+				/*
+				else { //case to show that the temeperatures are non-zero and just repeat in the hole of KRUSTY 
+					cout << "the temperature here is " << temperature[c] << std::endl;
+				}
+				*/
+				
+				//Put this check here just in case
+				if (temperature[c] < 100) { 
+					cout << "Got a near-zero temperature." << std::endl;					
+				}				
 
 				++c;
 			}			
 			avg_temperature /= total_volume;
 			if (avg_temperature < 1.0) {
-				//if received a field of zeros, set to the default temperature
+				//if received a field of zeros, set to a default temperature
 				avg_temperature = 1088.0;
 			}
 			cout << "The average temperature is " << avg_temperature << " K" << std::endl;
@@ -2239,8 +2259,8 @@ template <int dim, int n_fe_degree>
 		  const unsigned int n_q_points = quadrature_formula.size();
 		  std::vector<double> local_phi(n_q_points);
 		  unsigned int c = 0;
-		  double total_quad_weight;
-		  
+		  double total_quad_weight;		  
+		  bool stop_printing = false;
 		  for (; cell != endc; ++cell)
 		  {	
 			  //std::cout <<"where the power density will be computed" << std::endl;			
@@ -2254,14 +2274,15 @@ template <int dim, int n_fe_degree>
 			  {
 				sigma_f = materials.get_sigma_f(g, mat_id);
 				
+				//report the first set of sigma_fs received in material 0 (fuel) 
+				if (mat_id == 0 && stop_printing==false) {
+					cout << "Received a sigma_f of " << sigma_f << " in material " << mat_id << std::endl;
+					if (g == n_groups - 1){
+						stop_printing = true;
+					}
+				}
+				
 				fe_values.get_function_values(phi_serial.block(g), local_phi);				
-				/*
-				phi_cell = 0.0;	
-				for (unsigned int q = 0; q < n_q_points; q++)
-					phi_cell += local_phi[q] * fe_values.JxW(q);
-				*/
-				//Switch to just taking the flux value at one q-point, since I showed that this greatly improves the fidelity for some reason
-				//phi_cell = local_phi[0];
 				
 				//Changed it so that now we get a true average, dividing by the total weight of the quadrature points. 
 				//This makes a huge difference to the mapped power density
@@ -2274,18 +2295,21 @@ template <int dim, int n_fe_degree>
 				phi_cell /= total_quad_weight;
 				
 				power_cell += sigma_f * phi_cell; 
+
+				
 			  }
 			  
 			  power_density[c] = power_cell; //consider that the units of power_cell are cm^-3*s^-1
 			  
 			  power_total += power_cell*cell_vol; //recover units of s^-1 for the integral power
-			  if (sigma_f > 1e-6) {
-				fissile_volume += cell_vol; 
-			  }
 			  
-			  ++c;  	  
-		  }	  
-		  
+			  if (sigma_f > 1e-6) { //note this is only checking the thermal group
+				fissile_volume += cell_vol; 
+			  }		  			  
+
+			  ++c;	
+		  }	  		  
+
 		  if (step < 1) { //if it's the first timestep 
 			power_total_initial = power_total; //set the initial total "power"			
 		  }

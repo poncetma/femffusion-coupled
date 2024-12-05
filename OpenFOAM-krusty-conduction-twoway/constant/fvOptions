@@ -9,9 +9,7 @@ FoamFile
 codedSource
 {
     type            scalarCodedSource;
-    selectionMode	all; //No cell sets in this case
-	//selectionMode   cellSet; //all;
-    //cellSet         box1;
+    selectionMode	all; //No cell sets in this case	
 
     fields          (q_s); //Not clear that if/how I can set more than one field here.
     name            sourceTime;
@@ -39,17 +37,6 @@ codedSource
         {
             fld[cell] = q_s_vol[cell]; //"fld" is defined up in the hierarchy of the fvOptions object
         }
-		
-		
-		/*
-		for (auto cell : cells)
-		{			
-			q_s[cell] = q_s_vol[cell]
-		}
-		*/
-		
-
-
     #};
 
     codeAddSup // source term

@@ -34,7 +34,7 @@ interfaces
     
     writeData
     (
-      //Temperature	
+      
     );
   };
   //Use a separate interface for writing the temperature field. Useful for allowing different cellSets or lack thereof. 
@@ -43,8 +43,7 @@ interfaces
     mesh              TH-Mesh-2;
     patches           ();    
     locations         volumeCenters;
-	connectivity	 false; //An error is thrown when leaving this as default (false) 
-							//However, it is stated in the code comments that `meshConnectivity` is not supported for volumeCenters.
+	connectivity	 false; //It's stated in the code comments that `meshConnectivity` is not supported for volumeCenters.
     
     readData
     (
