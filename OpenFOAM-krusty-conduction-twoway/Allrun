@@ -1,4 +1,6 @@
 cp -r 0.orig/ 0/
 cp -r polyMesh constant/polyMesh
+#In case the FEMFFUSION mesh includes the bottom reflector, shift the whole mesh by 10 cm upward
+transformPoints -translate '(0 0 0.1)'
 conductingReactorFoam
 touch open.foam

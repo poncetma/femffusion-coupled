@@ -17,8 +17,8 @@
  Applications of preconditioner: 8
 
 // Convergence history
-Vector Time: 3.453125e+00 9.812500e+00 1.720312e+01 
+Vector Time: 4.015625e+00 9.750000e+00 1.684375e+01 
  
 Vector Residual: 4.219561e-01 2.366787e-04 7.607929e-07 
  
-CPU Time: 1.720e+01 
+CPU Time: 1.684e+01 

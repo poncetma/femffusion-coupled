@@ -92,10 +92,11 @@ set Distributed_Time_Scheme = Semi-Implicit-Euler
 
 # custom implemented temp feedback perturbation
 set Type_Perturbation = Temperature_Feedback
-set Perturbation_Function = Constant #Ramp
+#set Perturbation_Function = Constant #Ramp
 set XS_Name = sigma_f
-set Material_Changing = 0 1 #Note FF was previously substracting 1 from all indices indicated here, for some reason.
+#Having issues with setting more than one material here
+#Also note FF was previously substracting 1 from all indices indicated here, for some reason——I removed this.
+set Material_Changing =  0 
 
-#set Slope_Up = 0.1
 
 

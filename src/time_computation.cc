@@ -2117,8 +2117,10 @@ template <int dim, int n_fe_degree>
 	//save the addresses of state variables to a vector which can be passed to the adapter class
 	state_variables = {&power_density, &temperature};
 	
+	
 	//while (t_end - sim_time > -1e-12)
 	std::cout << "Successfully initialised preCICE." << std::endl;
+
 	while (adapter.precice.isCouplingOngoing()) //replace with a preCICE-controlled boolean
     {
 	  // In case of an implicit coupling, we need to store time dependent
@@ -2177,8 +2179,8 @@ template <int dim, int n_fe_degree>
 				}
 				*/
 				
-				//Put this check here just in case
-				if (temperature[c] < 100) { 
+				//Put this check here just in case (just for a few cells)
+				if (temperature[c] < 100 && c%1000==0) { 
 					cout << "Got a near-zero temperature." << std::endl;					
 				}				
 

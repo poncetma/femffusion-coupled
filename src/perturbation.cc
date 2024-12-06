@@ -773,18 +773,20 @@ template <int dim>
 
 			//new_xsec[ng] =	xsec_init[ng][nmat]*(1-0.01*(avg_temperature-nominal_temperature));
 			//every 1 K temp deviation will force a 1% change in Sigma_f
+			cout << "The initial nu-sigma_f in material " << nm 
+			<< " for group " << ng << " is " 
+			<< xsec_init[ng][nm]
+			<< " and the perturbed one at this timestep is " 
+			<< new_xsec[ng] 
+			<< std::endl;
 		}				
-		cout << "The initial nu-sigma_f in material " << nm 
-		<< " for group 0 is " 
-		<< materials.get_nu_sigma_f(0, nm) 
-		<< " and the perturbed one at this timestep is " 
-		<< new_xsec[0] 
-		<< std::endl;
+		
 		
 		//Note that when selecting sigma_f as the perturbation, this function actually expects to get the value of nu_sigma_f
-		if (xs_pert_name == "sigma_f") {
+		//Also check if there's any significant XS to perturb——this is important to prevent a weird numerical error.
+		if (xs_pert_name == "sigma_f" && xsec_init[0][nm] > 1e-6) { 
 			materials.modify_xsec(xs_pert_name, nm, new_xsec);
-			cout << "Modifying material XS" << std::endl;
+			cout << "Modifying material XS" << std::endl; //should only see this printed once for each fissile material
 		}
 	}
   }

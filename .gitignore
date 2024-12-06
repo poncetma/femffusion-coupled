@@ -2,3 +2,4 @@ CMakeFiles/
 femffusion
 *.vtk
 *.foam
+*.eps
