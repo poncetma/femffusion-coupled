@@ -749,36 +749,51 @@ template <int dim>
  * @brief Apply simple temperature feedback (assuming one region sharing all group constants)
  */
 template <int dim>
-  void Perturbation<dim>::apply_temp_feedback (double avg_temperature) //Don't need to pass in the sim_time as it's an autonomous feedback
-  {
-	cout << "Temperature perturbabation initiated." << std::endl;
+  void Perturbation<dim>::apply_temp_feedback (double avg_temperature, double sim_time) 
+  {	
+	cout << "Temperature perturbation initiated." << std::endl;
 
 	//Compute the new XSs based on the avg temperature passed in, relative to the baseline
 	//Copying from the modify_xsec() function below, used for perturbations
 	std::vector<double> new_xsec(n_groups);
 	//std::vector<std::vector<double>> new_xsec_all(4,std::vector<double>(n_groups));
 	
-	double nominal_temperature = 1088.0; //ought to be automaticlly obtained from somewhere, e.g. input file
+	double nominal_temperature = 1087.0; //ought to be automaticlly obtained from somewhere, e.g. input file
 	
-	//Use the mat_chaning vector so the user can specify which materials they want to be temperature-sensitive.
+	//Use the mat_changing vector so the user can specify which materials they want to be temperature-sensitive.
 	//We will just apply a blanket perturbation to fission XSs as a function of the temperature
 	//for (int nmat = 0; nmat < static_cast<int>( materials.get_n_mats() ); nmat++) //apparently these conditions break everything
 	for (unsigned int nm = 0; nm < mat_changing.size(); nm++)
 	{	
 		for (unsigned int ng = 0; ng < n_groups; ng++)
 		{
-			//new_xsec[ng] = xsec_init[ng][nm]; //null case
-			new_xsec[ng] = xsec_init[ng][nm]*(1-1e-4*(avg_temperature-nominal_temperature));
-			//new_xsec[ng] = materials.get_nu_sigma_f(ng, nmat)*(1-1e-5*(avg_temperature-nominal_temperature));
-
-			//new_xsec[ng] =	xsec_init[ng][nmat]*(1-0.01*(avg_temperature-nominal_temperature));
-			//every 1 K temp deviation will force a 1% change in Sigma_f
-			cout << "The initial nu-sigma_f in material " << nm 
-			<< " for group " << ng << " is " 
-			<< xsec_init[ng][nm]
-			<< " and the perturbed one at this timestep is " 
-			<< new_xsec[ng] 
-			<< std::endl;
+			//Add condition (following from other perturbation functions): sim_time should be greater than 0.0
+			if (sim_time > 0.0) {	
+				//new_xsec[ng] = xsec_init[ng][nm]; //null case			
+				//new_xsec[ng] = xsec_init[ng][nm]*(1-1e-4*(avg_temperature-nominal_temperature));
+				if (ng == 1){ //restrict to only the thermal group
+					//new_xsec[ng] = xsec_init[ng][nm]; //null case			
+					//new_xsec[ng] = xsec_init[ng][nm] + (-0.01)*(avg_temperature-nominal_temperature) ; //decrease by 0.01 cm^-1 for every 1 K temp rise
+					//new_xsec[ng] = xsec_init[ng][nm] + (-0.1)*(avg_temperature-nominal_temperature) ; //10x more feedback
+					new_xsec[ng] = 1.003*xsec_init[ng][nm]; //+ (-0.1)*(avg_temperature-nominal_temperature) ;  //An additional $0.5 reactivity insertion
+				}
+				else {
+					new_xsec[ng] = 1.003*xsec_init[ng][nm]; //the same delta rho must apply to all sigma_fs
+				}			
+				
+				//new_xsec[ng] = materials.get_nu_sigma_f(ng, nmat)*(1-1e-5*(avg_temperature-nominal_temperature));
+				//new_xsec[ng] =	xsec_init[ng][nmat]*(1-0.01*(avg_temperature-nominal_temperature));
+				//every 1 K temp deviation will force a 1% change in Sigma_f
+				cout << "The initial nu-sigma_f in material " << nm 
+				<< " for group " << ng << " is " 
+				<< xsec_init[ng][nm]
+				<< " and the perturbed one at this timestep is " 
+				<< new_xsec[ng] 
+				<< std::endl;
+			}
+			else{
+				new_xsec[ng] = xsec_init[ng][nm];
+			}
 		}				
 		
 		
@@ -788,7 +803,8 @@ template <int dim>
 			materials.modify_xsec(xs_pert_name, nm, new_xsec);
 			cout << "Modifying material XS" << std::endl; //should only see this printed once for each fissile material
 		}
-	}
+	}	
+	
   }
 
 /**

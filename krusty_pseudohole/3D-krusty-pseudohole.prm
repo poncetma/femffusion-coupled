@@ -19,7 +19,7 @@ set Print_Grid_Flag     = true
 set Output_Flag         = true
 
 # Filename where will be written the output
-set Output_Filename     = krusty_pseudohole/3D-krusty-pseudohole.out
+#set Output_Filename     = krusty_pseudohole/3D-krusty-pseudohole.out
 
 #
 # MESH PARAMETERS

@@ -281,6 +281,9 @@ template <int dim, int n_fe_degree>
     // in case of an implicit coupling. This vector is directly used in the
     // Adapter class
     std::vector<std::vector<double>* > state_variables;
+	//Alternatve versions of state_variables to capture phi, Ck, and PCk which have a different data structure.
+	//std::vector< std::vector<PetScWrappers::MPI::BlockVector>* > state_variables;
+	//std::vector< std::vector<PETScWrappers::MPI::Vector>* > state_variables_2;
   };
 
 #endif /* TIME_COMPUTATION_H_ */

@@ -48,6 +48,12 @@ namespace Adapter
     {
       return delta_t;
     }
+	
+	double
+	get_current_time() const
+	{
+		return time_current;
+	}
 
     unsigned int
     get_timestep() const

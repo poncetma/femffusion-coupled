@@ -388,7 +388,7 @@ template <int dim, int n_fe_degree>
 	else if (type_perturbation == "Temperature_Feedback")
 	{
 		verbose_cout << "Running transient with temperature feedback." << std::endl;		
-		perturbation.apply_temp_feedback(avg_temperature);
+		perturbation.apply_temp_feedback(avg_temperature, sim_time);
 		verbose_cout << " Done!" << std::endl;
 	}
 	else
@@ -2114,9 +2114,13 @@ template <int dim, int n_fe_degree>
 		//if using cell-based coupling, the size of the temperature field has to match
 	temperature.resize(n_interface_cells); 
 
-	//save the addresses of state variables to a vector which can be passed to the adapter class
+	//Save the addresses of state variables to a vector which can be passed to the adapter class
+	//For reloading state variables, the flux and precuror fields must of course also be reloaded!
+	//Also note that saving power_density and temperature doesn't seem to do anything because these are recalculated at each loop iteration
 	state_variables = {&power_density, &temperature};
+	//state_variables = {&phi, &Ck, &PCk};
 	
+	bool first_timestep = true;
 	
 	//while (t_end - sim_time > -1e-12)
 	std::cout << "Successfully initialised preCICE." << std::endl;
@@ -2129,7 +2133,9 @@ template <int dim, int n_fe_degree>
 	  adapter.save_current_state_if_required(state_variables, time);
 	  
 	  //Completely replacing the time control normally used by FF
-      time.increment(); 
+      //time.increment(); 
+	  std::cout << "Sim time: " << sim_time << std::endl;
+	  std::cout << "preCICE time: " << time.get_current_time() << std::endl;
 	  
 	        // ------------------------------------------------------------------------
       // Calculations for the next step:
@@ -2180,8 +2186,8 @@ template <int dim, int n_fe_degree>
 				*/
 				
 				//Put this check here just in case (just for a few cells)
-				if (temperature[c] < 100 && c%1000==0) { 
-					cout << "Got a near-zero temperature." << std::endl;					
+				if (temperature[c] < 100 && c%10000==0) { 
+					cout << "Got a near-zero temperature in material " << mat_id  << std::endl;					
 				}				
 
 				++c;
@@ -2189,7 +2195,7 @@ template <int dim, int n_fe_degree>
 			avg_temperature /= total_volume;
 			if (avg_temperature < 1.0) {
 				//if received a field of zeros, set to a default temperature
-				avg_temperature = 1088.0;
+				avg_temperature = 1087.0;
 			}
 			cout << "The average temperature is " << avg_temperature << " K" << std::endl;
 			
@@ -2252,7 +2258,8 @@ template <int dim, int n_fe_degree>
       {		  
 		  typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();
 		  unsigned int mat_id;
-		  double sigma_f = 0.0;	  
+		  double sigma_f = 0.0;	
+		  double nu_sigma_f = 0.0;
 		  double cell_vol;
 		  double power_cell;
 		  double phi_cell;
@@ -2275,10 +2282,10 @@ template <int dim, int n_fe_degree>
 			  for (unsigned int g = 0; g < n_groups; g++)
 			  {
 				sigma_f = materials.get_sigma_f(g, mat_id);
-				
-				//report the first set of sigma_fs received in material 0 (fuel) 
-				if (mat_id == 0 && stop_printing==false) {
-					cout << "Received a sigma_f of " << sigma_f << " in material " << mat_id << std::endl;
+				nu_sigma_f = materials.get_nu_sigma_f(g, mat_id);
+				//report the first set of sigma_fs received in material 1 (fuel) 
+				if (mat_id == 1 && stop_printing==false) {
+					cout << "Received a nu-sigma_f of " << nu_sigma_f << " in material " << mat_id << std::endl;
 					if (g == n_groups - 1){
 						stop_printing = true;
 					}
@@ -2287,7 +2294,7 @@ template <int dim, int n_fe_degree>
 				fe_values.get_function_values(phi_serial.block(g), local_phi);				
 				
 				//Changed it so that now we get a true average, dividing by the total weight of the quadrature points. 
-				//This makes a huge difference to the mapped power density
+				//This makes a huge difference to the mapped power density.
 				phi_cell = 0.0;				
 				total_quad_weight = 0.0;
 				for (unsigned int q = 0; q < n_q_points; q++){
@@ -2312,11 +2319,14 @@ template <int dim, int n_fe_degree>
 			  ++c;	
 		  }	  		  
 
-		  if (step < 1) { //if it's the first timestep 
+		  //if (step < 1) { //if it's the first timestep 
+		  if (first_timestep) {
 			power_total_initial = power_total; //set the initial total "power"			
 		  }
 		  std::cout << "computed total power: " << power_total << std::endl;
 		  std::cout << "initial total power: " << power_total_initial << std::endl;
+		  std::cout << "Relative power: " << power_total/power_total_initial << std::endl;
+		  
 		  
 		  std::cout << "computed total fissile volume: " << fissile_volume << " cm3" << std::endl;
 		  /*
@@ -2362,6 +2372,8 @@ template <int dim, int n_fe_degree>
       // window in preCICE terms) is finished and write the result files
       if (adapter.precice.isTimeWindowComplete() && time.get_timestep() % parameters.output_interval == 0) 
 	  {	  
+	      first_timestep  = false; //only switch this flag once the first timewindow is complete.
+  
 		  verbose_cout << "   Post-processing time_step...   " << std::flush;
 		  postprocess_time_step();
 		  verbose_cout << "        CPU Time = " << timer.cpu_time() << " s"
@@ -2417,7 +2429,8 @@ template <int dim, int n_fe_degree>
 		  */
 
 		  sim_time += delta_t[step]; //Don't think I need to delete this.
-
+		  time.increment(); //only increment the preCICE timestep when the time window is complete
+		  
 		  MPI_Barrier(comm);
 
 		  if (save_time)
@@ -2428,6 +2441,8 @@ template <int dim, int n_fe_degree>
 		  }
 		  
 	  }
+	  
+	  
 
     }
 

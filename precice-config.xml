@@ -55,7 +55,7 @@
   <m2n:sockets acceptor="FEMFFUSION" connector="TH" exchange-directory="/home/marito/femffusion-github-coupled" />
 <!--
   <coupling-scheme:serial-explicit>
-    <time-window-size value="0.01" />
+    <time-window-size value="0.0001" />
     <max-time value="0.1" />
     <participants first="TH" second="FEMFFUSION" />
     <exchange data="myScalar" mesh="FF-Mesh" from="FEMFFUSION" to="TH" />    
@@ -63,16 +63,18 @@
   </coupling-scheme:serial-explicit>
 -->
 
-
-  <coupling-scheme:parallel-implicit>
+  <coupling-scheme:serial-implicit>
   <participants first="TH" second="FEMFFUSION"/>
-  <time-window-size value="0.01" />
-  <max-time value="0.1" />
+  <time-window-size value="1e-3" />
+  <max-time value="5.0" />
   <exchange data="myScalar" mesh="FF-Mesh" from="FEMFFUSION" to="TH" />    
   <exchange data="Temperature" mesh="FF-Mesh" from="TH" to="FEMFFUSION" /> 
   <max-iterations value="100"/>
-  <relative-convergence-measure limit="1e-3" data="myScalar" mesh="FF-Mesh"/>
-  <relative-convergence-measure limit="1e-3" data="Temperature" mesh="FF-Mesh"/>  
+  <relative-convergence-measure limit="1e-4" data="myScalar" mesh="FF-Mesh"/>
+  <relative-convergence-measure limit="1e-4" data="Temperature" mesh="FF-Mesh"/>  
+
+
+
 	<!--
   <acceleration:aitken>
     <data name="myScalar" mesh="FF-Mesh"/>
@@ -80,7 +82,9 @@
 	<initial-relaxation value="0.1"/>	
   </acceleration:aitken>  
 	-->
-  </coupling-scheme:parallel-implicit>
+
+  </coupling-scheme:serial-implicit>
+
 
 <!--
 	<preconditioner type="residual-sum"/>
