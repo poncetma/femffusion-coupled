@@ -774,11 +774,12 @@ template <int dim>
 				if (ng == 1){ //restrict to only the thermal group
 					//new_xsec[ng] = xsec_init[ng][nm]; //null case			
 					//new_xsec[ng] = xsec_init[ng][nm] + (-0.01)*(avg_temperature-nominal_temperature) ; //decrease by 0.01 cm^-1 for every 1 K temp rise
-					//new_xsec[ng] = xsec_init[ng][nm] + (-0.1)*(avg_temperature-nominal_temperature) ; //10x more feedback
-					new_xsec[ng] = 1.003*xsec_init[ng][nm]; //+ (-0.1)*(avg_temperature-nominal_temperature) ;  //An additional $0.5 reactivity insertion
+					new_xsec[ng] = xsec_init[ng][nm] + (-0.1)*(avg_temperature-nominal_temperature) ; //10x more feedback
+					//new_xsec[ng] = 1.003*xsec_init[ng][nm]; //+ (-0.1)*(avg_temperature-nominal_temperature) ;  //An additional $0.5 reactivity insertion
 				}
 				else {
-					new_xsec[ng] = 1.003*xsec_init[ng][nm]; //the same delta rho must apply to all sigma_fs
+					new_xsec[ng] = xsec_init[ng][nm];
+					//new_xsec[ng] = 1.003*xsec_init[ng][nm]; //the same relative perturbation must apply to all sigma_fs for a global reactivity insertion
 				}			
 				
 				//new_xsec[ng] = materials.get_nu_sigma_f(ng, nmat)*(1-1e-5*(avg_temperature-nominal_temperature));

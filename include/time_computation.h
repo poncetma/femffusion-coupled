@@ -268,9 +268,18 @@ template <int dim, int n_fe_degree>
 	std::vector<double> temperature; //for the temperature field read from preCICE
 	double power_total_initial; //needed to save the first "power" computed by FF, to then normalise the rest of the power by. 
 	
+	//
+	const Parameters::AllParameters parameters;	
+	Adapter::Time time;
+    Adapter::Adapter<dim, std::vector<double>, Parameters::AllParameters> adapter; //changed the VectorType
+	//Alternatve versions of state_variables to capture phi, Ck, and PCk which have a different data structure.
+	std::vector< PETScWrappers::MPI::BlockVector* > state_variables;
+	std::vector< std::vector<PETScWrappers::MPI::Vector>* > state_variables_2;
+	
 		
     private:	
 	
+	/*
 	//Also need to define the parameters object that's passed into the Adapter constructor
 	const Parameters::AllParameters parameters;	
 	Adapter::Time time;
@@ -280,10 +289,8 @@ template <int dim, int n_fe_degree>
 	// Alias for all time dependent variables, which should be saved/reloaded
     // in case of an implicit coupling. This vector is directly used in the
     // Adapter class
-    std::vector<std::vector<double>* > state_variables;
-	//Alternatve versions of state_variables to capture phi, Ck, and PCk which have a different data structure.
-	//std::vector< std::vector<PetScWrappers::MPI::BlockVector>* > state_variables;
-	//std::vector< std::vector<PETScWrappers::MPI::Vector>* > state_variables_2;
+    //std::vector<std::vector<double>* > state_variables;
+	*/
   };
 
 #endif /* TIME_COMPUTATION_H_ */

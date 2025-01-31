@@ -64,8 +64,8 @@
 -->
 
   <coupling-scheme:serial-implicit>
-  <participants first="TH" second="FEMFFUSION"/>
-  <time-window-size value="1e-3" />
+  <participants first="FEMFFUSION" second="TH"/>
+  <time-window-size value="1e-2" />
   <max-time value="5.0" />
   <exchange data="myScalar" mesh="FF-Mesh" from="FEMFFUSION" to="TH" />    
   <exchange data="Temperature" mesh="FF-Mesh" from="TH" to="FEMFFUSION" /> 

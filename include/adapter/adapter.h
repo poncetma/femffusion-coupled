@@ -16,6 +16,9 @@
 #include <precice/precice.hpp>
 //#include "../precice/precice.hpp"
 
+//include block vector typedefs  
+#include <deal.II/lac/petsc_vector.h>
+#include <deal.II/lac/petsc_block_vector.h>
 
 namespace Adapter
 {
@@ -115,7 +118,9 @@ namespace Adapter
      */
     void
     save_current_state_if_required(
-      const std::vector<VectorType *> &state_variables,
+	  const std::vector<PETScWrappers::MPI::BlockVector *> &state_variables, 
+	  const std::vector<std::vector<PETScWrappers::MPI::Vector> *> &state_variables_2,
+	  //const std::vector<VectorType *> &state_variables,	  
       Time &                           time_class);
 
     /**
@@ -133,8 +138,11 @@ namespace Adapter
      *             vector must be the same for both functions.
      */
     void
-    reload_old_state_if_required(std::vector<VectorType *> &state_variables,
-                                 Time &                     time_class);
+    reload_old_state_if_required(
+	  std::vector<PETScWrappers::MPI::BlockVector *> &state_variables, 
+	  std::vector<std::vector<PETScWrappers::MPI::Vector> *> &state_variables_2,
+	  //std::vector<VectorType *> &state_variables,
+      Time &                     time_class);
 
     /**
      * @brief public precice Participant
@@ -185,7 +193,10 @@ namespace Adapter
     std::vector<double> write_data_buffer;
 
     // Container to store time dependent data in case of an implicit coupling
-    std::vector<VectorType> old_state_data;
+	std::vector<PETScWrappers::MPI::BlockVector> old_state_data;
+	std::vector<std::vector<PETScWrappers::MPI::Vector>> old_state_data_2;
+	//std::vector<VectorType> old_state_data;
+	
     double                  old_time_value;
 	
 	//A boolean to decide if one should convert the interface nodes locations to metres, or not. 
@@ -603,7 +614,9 @@ namespace Adapter
   template <int dim, typename VectorType, typename ParameterClass>
   void
   Adapter<dim, VectorType, ParameterClass>::save_current_state_if_required(
-    const std::vector<VectorType *> &state_variables,
+    const std::vector<PETScWrappers::MPI::BlockVector *> &state_variables, 
+	//const std::vector<VectorType *> &state_variables,
+	const std::vector<std::vector<PETScWrappers::MPI::Vector> *> &state_variables_2,
     Time &                           time_class)
   {
     // First, we let preCICE check, whether we need to store the variables.
@@ -611,9 +624,12 @@ namespace Adapter
     if (precice.requiresWritingCheckpoint())
       {
         old_state_data.resize(state_variables.size());
+		old_state_data_2.resize(state_variables_2.size());
 
         for (uint i = 0; i < state_variables.size(); ++i)
           old_state_data[i] = *(state_variables[i]);
+	    for (uint i = 0; i < state_variables_2.size(); ++i)
+          old_state_data_2[i] = *(state_variables_2[i]);
 
         old_time_value = time_class.current();
       }
@@ -624,7 +640,9 @@ namespace Adapter
   template <int dim, typename VectorType, typename ParameterClass>
   void
   Adapter<dim, VectorType, ParameterClass>::reload_old_state_if_required(
-    std::vector<VectorType *> &state_variables,
+    std::vector<PETScWrappers::MPI::BlockVector *> &state_variables, 
+	std::vector<std::vector<PETScWrappers::MPI::Vector> *> &state_variables_2,
+	//std::vector<VectorType *> &state_variables,
     Time &                     time_class)
   {
     // In case we need to reload a state, we just take the internally stored
@@ -637,6 +655,8 @@ namespace Adapter
 
         for (uint i = 0; i < state_variables.size(); ++i)
           *(state_variables[i]) = old_state_data[i];
+	    for (uint i = 0; i < state_variables_2.size(); ++i)
+          *(state_variables_2[i]) = old_state_data_2[i];
 
         // Here, we expect the time class to offer an option to specify a
         // given time value.

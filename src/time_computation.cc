@@ -2117,8 +2117,9 @@ template <int dim, int n_fe_degree>
 	//Save the addresses of state variables to a vector which can be passed to the adapter class
 	//For reloading state variables, the flux and precuror fields must of course also be reloaded!
 	//Also note that saving power_density and temperature doesn't seem to do anything because these are recalculated at each loop iteration
-	state_variables = {&power_density, &temperature};
-	//state_variables = {&phi, &Ck, &PCk};
+	//state_variables = {&power_density, &temperature};
+	state_variables = {&phi};
+	state_variables_2 = {&Ck, &PCk};
 	
 	bool first_timestep = true;
 	
@@ -2130,7 +2131,7 @@ template <int dim, int n_fe_degree>
 	  // In case of an implicit coupling, we need to store time dependent
       // data, in order to reload it later. The decision, whether it is
       // necessary to store the data is handled by preCICE as well
-	  adapter.save_current_state_if_required(state_variables, time);
+	  adapter.save_current_state_if_required(state_variables, state_variables_2, time);
 	  
 	  //Completely replacing the time control normally used by FF
       //time.increment(); 
@@ -2366,7 +2367,7 @@ template <int dim, int n_fe_degree>
 	  }
 	  
 	  //only executed in implicit coupling
-	  adapter.reload_old_state_if_required(state_variables, time);
+	  adapter.reload_old_state_if_required(state_variables, state_variables_2, time);
 	  
 	  // At last, we ask preCICE, whether this coupling time step (= time
       // window in preCICE terms) is finished and write the result files
