@@ -213,8 +213,7 @@ template <int dim, int n_fe_degree>
     std::vector<double> cpu_time;
     double t_end;
     double power_total;
-	//double power_total_0;
-	// double power_total_normalised;
+	double power_total_postprocessing; 	
     double phiMphi;
     double norm0;
 

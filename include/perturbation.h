@@ -76,6 +76,8 @@ template <int dim>
     std::vector<std::vector<double>> final_sigma_t, final_sigma_r, final_sigma_f,
         final_nu_sigma_f, final_sigma_tr;
     std::vector<std::vector<std::vector<double>>> final_sigma_s;
+	
+	bool load_time; //to check if it's a restart calc
 
     void init_transient ();
 

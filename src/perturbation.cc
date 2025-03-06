@@ -90,6 +90,9 @@ template <int dim>
     n_bars = 0;
     bars_top_pos = 0.0;
     n_groups = 0;
+	
+	//check if it's a restart calc
+	load_time = prm.get_bool("Load_Time");
 
   }
 
@@ -758,7 +761,39 @@ template <int dim>
 	std::vector<double> new_xsec(n_groups);
 	//std::vector<std::vector<double>> new_xsec_all(4,std::vector<double>(n_groups));
 	
-	double nominal_temperature = 1087.0; //ought to be automaticlly obtained from somewhere, e.g. input file
+	double nominal_temperature = 1087.0; //1086.69; //1087.0; //ought to be automaticlly obtained from somewhere, e.g. input file
+	
+	//Update a time-varying external reactivity
+	double t_start = 80.0; //1.0; //200.01 ; //purposely make the transient start a bit late, to be sure that it starts off steady
+	double t_end = 80.0 + 5.0; 
+	double rho_ext = 0.0;
+	double rho_perturb = 652.81e-5/2.0;
+	
+	
+	bool step_insertion = false;
+	
+	//reset avg_temperature back to nominal for first timestep
+	if (sim_time <= t_start) {
+		cout << "Overriding average temperature for first timestep" << std::endl;
+		avg_temperature = nominal_temperature;
+	}
+	
+	//Ramp insertion
+	if (sim_time > t_start) {
+		if (sim_time > t_end) {
+			rho_ext = rho_perturb;
+		}
+		else {
+			rho_ext = rho_perturb*(sim_time-t_start)/(t_end-t_start);
+		}
+	}
+	
+	//Step insertion option
+	if (step_insertion==true and sim_time > t_start) {
+		rho_ext = rho_perturb;
+	}
+	
+	cout << "The external reactivity is currently " <<  rho_ext*1e5 << " pcm." <<std::endl;
 	
 	//Use the mat_changing vector so the user can specify which materials they want to be temperature-sensitive.
 	//We will just apply a blanket perturbation to fission XSs as a function of the temperature
@@ -768,18 +803,21 @@ template <int dim>
 		for (unsigned int ng = 0; ng < n_groups; ng++)
 		{
 			//Add condition (following from other perturbation functions): sim_time should be greater than 0.0
-			if (sim_time > 0.0) {	
+			//Also add a condition that if it's a restart calc (load_time==true), start the feedback right away (sim_time=0)
+			if (sim_time > 0.0 or load_time==true) {	
 				//new_xsec[ng] = xsec_init[ng][nm]; //null case			
 				//new_xsec[ng] = xsec_init[ng][nm]*(1-1e-4*(avg_temperature-nominal_temperature));
 				if (ng == 1){ //restrict to only the thermal group
 					//new_xsec[ng] = xsec_init[ng][nm]; //null case			
-					//new_xsec[ng] = xsec_init[ng][nm] + (-0.01)*(avg_temperature-nominal_temperature) ; //decrease by 0.01 cm^-1 for every 1 K temp rise
-					new_xsec[ng] = xsec_init[ng][nm] + (-0.1)*(avg_temperature-nominal_temperature) ; //10x more feedback
-					//new_xsec[ng] = 1.003*xsec_init[ng][nm]; //+ (-0.1)*(avg_temperature-nominal_temperature) ;  //An additional $0.5 reactivity insertion
+					
+					//Replicating what happens in htgrFoam when starting from a pseudo transient. xsec_init here is already adjusted by a keff that corresponds to no feedback. 
+					//So we apply the same correction for the feedback term. Then the reactivity insertion goes on top of everything					
+					new_xsec[ng] = (1.0 + rho_ext)*( xsec_init[ng][nm] + (1/materials.keff)*(-0.1)*(avg_temperature-nominal_temperature) ) ;  
 				}
 				else {
-					new_xsec[ng] = xsec_init[ng][nm];
-					//new_xsec[ng] = 1.003*xsec_init[ng][nm]; //the same relative perturbation must apply to all sigma_fs for a global reactivity insertion
+					//new_xsec[ng] = xsec_init[ng][nm];
+					
+					new_xsec[ng] = (1.0 + rho_ext)*xsec_init[ng][nm];
 				}			
 				
 				//new_xsec[ng] = materials.get_nu_sigma_f(ng, nmat)*(1-1e-5*(avg_temperature-nominal_temperature));
@@ -802,7 +840,7 @@ template <int dim>
 		//Also check if there's any significant XS to perturb——this is important to prevent a weird numerical error.
 		if (xs_pert_name == "sigma_f" && xsec_init[0][nm] > 1e-6) { 
 			materials.modify_xsec(xs_pert_name, nm, new_xsec);
-			cout << "Modifying material XS" << std::endl; //should only see this printed once for each fissile material
+			cout << "Modifying material XS in material " << nm << std::endl; //should only see this printed once for each fissile material
 		}
 	}	
 	

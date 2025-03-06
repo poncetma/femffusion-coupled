@@ -159,8 +159,8 @@ template <int dim, int n_fe_degree>
     delta_t.push_back(init_delta_t);
     sim_time = 0.0;
     power_total = 0.0;
-	//power_total_0 = 0.0;
-	//power_total_normalised = 0.0;
+	power_total_postprocessing = 0.0;
+
     its = 0;
     old_its = 0;
     totalits = 0;
@@ -1454,7 +1454,7 @@ template <int dim, int n_fe_degree>
 
       }
 
-      power_total = norm / volume;
+      power_total_postprocessing = norm / volume;
 	  // if (sim_time < 1e-9) {
 		// power_total_0 = power_total; //save the computed total "power" at the first timestep. 
 	  // }
@@ -1602,12 +1602,12 @@ template <int dim, int n_fe_degree>
 
     }
 
-    MPI_Bcast(&power_total, 1, MPIU_REAL, 0, comm);
+    MPI_Bcast(&power_total_postprocessing, 1, MPIU_REAL, 0, comm);
 
     phi_norm.reinit(phi);
 
     phi_norm = phi;
-    phi_norm *= 1.0 / power_total;
+    phi_norm *= 1.0 / power_total_postprocessing;
 
   }
 
@@ -1808,6 +1808,14 @@ template <int dim, int n_fe_degree>
 
 	  data_out.add_data_vector(power_density, "power_density");
 	  
+	  
+	  //Now also add the received temperature field 
+	  //Note that "temperature" is a std::vector which is global, but as with power I need to convert it to a deal.II vector 
+	  Vector<double> temperature_plotting(temperature.size());
+	  for (unsigned int i = 0; i<temperature.size(); i++) {
+		  temperature_plotting[i] = temperature[i];
+	  }
+	  data_out.add_data_vector(temperature_plotting, "temperature");
 
       data_out.build_patches(n_out_ref);
 
@@ -1907,6 +1915,15 @@ template <int dim, int n_fe_degree>
         AssertRelease(!iss.fail(), "sim_time must be defined in Reinit file!");
         cout << sim_time << std::endl;
       }
+	  else if (keyword == "power_total")
+      {
+        get_new_valid_line(input, line);
+        std::istringstream iss(line);
+        cout << "     power_total_intial: " << std::flush;
+        iss >> power_total_initial;
+        AssertRelease(!iss.fail(), "power_total must be defined in Reinit file!");
+        cout << power_total_initial << std::endl;
+      }
       else if (keyword == "delta_t")
       {
         iss >> n_dofs_total;
@@ -1982,6 +1999,8 @@ template <int dim, int n_fe_degree>
 
     print_in_file(step, out, "step\n", precision);
     print_in_file(sim_time, out, "sim_time\n", precision);
+	//also print the last power_total so it can be set as power_total_initial in case of a restart calc	
+	print_in_file(power_total, out, "power_total\n", precision);
 
     print_vector_in_file(delta_t, out,
       "delta_t " + num_to_str(static_cast<unsigned int>(delta_t.size())) + "\n", true,
@@ -2058,10 +2077,10 @@ template <int dim, int n_fe_degree>
 	
     //Add one-group flux
 	//Vector<double> phi_onegroup; 
-	std::vector<double> phi_onegroup(n_dofs,0.0); //initialise as vector of zeros
+	//std::vector<double> phi_onegroup(n_dofs,0.0); //initialise as vector of zeros
 	//std::vector<PETScWrappers::MPI::Vector> phi_onegroup;
 	//PETScWrappers::MPI::Vector phi_onegroup;
-	std::vector<double> phi_thermal(n_dofs,0.0);
+	//std::vector<double> phi_thermal(n_dofs,0.0);
 	//Prepare the actual power distribution. Also, assume that it will be renormalised after it is read by the thermal solver
 	std::vector<double> power_density(n_interface_cells, 0.0);
 	
@@ -2122,6 +2141,9 @@ template <int dim, int n_fe_degree>
 	state_variables_2 = {&Ck, &PCk};
 	
 	bool first_timestep = true;
+	if (load_time) {
+		first_timestep = false; //note that sim_time is also > 0 when running a restart calc
+	}
 	
 	//while (t_end - sim_time > -1e-12)
 	std::cout << "Successfully initialised preCICE." << std::endl;
@@ -2134,7 +2156,8 @@ template <int dim, int n_fe_degree>
 	  adapter.save_current_state_if_required(state_variables, state_variables_2, time);
 	  
 	  //Completely replacing the time control normally used by FF
-      //time.increment(); 
+      //time.increment(); //advance the preCICE timestep every single loop iteration (note it gets saved along with the state variables)
+	  // but only advance sim_time when the time window is finished
 	  std::cout << "Sim time: " << sim_time << std::endl;
 	  std::cout << "preCICE time: " << time.get_current_time() << std::endl;
 	  
@@ -2170,16 +2193,28 @@ template <int dim, int n_fe_degree>
 			typename DoFHandler<dim>::active_cell_iterator cell = dof_handler.begin_active(), endc = dof_handler.end();			
 			for (; cell != endc; ++cell)
 			{
-				//total_volume += cell->measure();				
-				//avg_temperature += temperature[c]*cell->measure(); //should work perfectly in cell based coupling
-
-				//quick test——try ignoring non-fissile regions like the hole in KRUSTY
+				//ignore non-fissile regions like the hole in KRUSTY
+				
 				mat_id = materials.get_material_id<dim>(cell);  
+				
+				//This should still work well in case the mesh contains just average values plus whichever interpolation errors
 				sigma_f = materials.get_sigma_f(0, mat_id);	//just get the fast group
 				if (sigma_f > 1e-6) { 
 					avg_temperature += temperature[c]*cell->measure(); //should work perfectly in cell based coupling
 					total_volume += cell->measure();				
 				}
+								
+				
+				/*
+				//The above way of doing it can cause some non-zero cells to be skipped, as preCICE may extrapolate to them when it really shouldn't 
+				//Instead, can try to just check if they're above some threshold value and include them in the calculation 
+				if (temperature[c]> 10) {
+					avg_temperature += temperature[c]*cell->measure(); //should work perfectly in cell based coupling
+					total_volume += cell->measure();
+				}
+				*/
+				
+				
 				/*
 				else { //case to show that the temeperatures are non-zero and just repeat in the hole of KRUSTY 
 					cout << "the temperature here is " << temperature[c] << std::endl;
@@ -2192,12 +2227,15 @@ template <int dim, int n_fe_degree>
 				}				
 
 				++c;
-			}			
+			}	
+			
 			avg_temperature /= total_volume;
+			
 			if (avg_temperature < 1.0) {
 				//if received a field of zeros, set to a default temperature
 				avg_temperature = 1087.0;
 			}
+			
 			cout << "The average temperature is " << avg_temperature << " K" << std::endl;
 			
 			//also compute the simple mean temperature (not volume weighted), for comparison. 
@@ -2207,6 +2245,7 @@ template <int dim, int n_fe_degree>
 	  }
 	  else {
 		  cout << "Selected one-way coupling only." << std::endl;
+		  avg_temperature = 1087; //set this to the reference temperature used in the temperature feedback function of perturbation.cc
 	  }
 	  //
 	  
@@ -2264,7 +2303,8 @@ template <int dim, int n_fe_degree>
 		  double cell_vol;
 		  double power_cell;
 		  double phi_cell;
-		  power_total = 0.0; //reuse this variable from postprocess_time_step()
+		  double power_total_temp = 0.0;
+		  //power_total = 0.0; //reuse this variable from postprocess_time_step()
 		  double fissile_volume = 0.0;
 		  const unsigned int n_q_points = quadrature_formula.size();
 		  std::vector<double> local_phi(n_q_points);
@@ -2309,9 +2349,9 @@ template <int dim, int n_fe_degree>
 				
 			  }
 			  
-			  power_density[c] = power_cell; //consider that the units of power_cell are cm^-3*s^-1
+			  power_density[c] = std::abs(power_cell); //consider that the units of power_cell are cm^-3*s^-1
 			  
-			  power_total += power_cell*cell_vol; //recover units of s^-1 for the integral power
+			  power_total_temp += std::abs(power_cell)*cell_vol; //recover units of s^-1 for the integral power
 			  
 			  if (sigma_f > 1e-6) { //note this is only checking the thermal group
 				fissile_volume += cell_vol; 
@@ -2320,10 +2360,13 @@ template <int dim, int n_fe_degree>
 			  ++c;	
 		  }	  		  
 
+		  power_total = power_total_temp;
 		  //if (step < 1) { //if it's the first timestep 
-		  if (first_timestep) {
+		  if (first_timestep) { //Note if it's a restart calc then first_timestep will be false, and power_total_intial will
+								//instead take on the last saved value of power_total
 			power_total_initial = power_total; //set the initial total "power"			
 		  }
+		  
 		  std::cout << "computed total power: " << power_total << std::endl;
 		  std::cout << "initial total power: " << power_total_initial << std::endl;
 		  std::cout << "Relative power: " << power_total/power_total_initial << std::endl;
@@ -2371,7 +2414,7 @@ template <int dim, int n_fe_degree>
 	  
 	  // At last, we ask preCICE, whether this coupling time step (= time
       // window in preCICE terms) is finished and write the result files
-      if (adapter.precice.isTimeWindowComplete() && time.get_timestep() % parameters.output_interval == 0) 
+      if (adapter.precice.isTimeWindowComplete() ) //&& time.get_timestep() % parameters.output_interval == 0) 
 	  {	  
 	      first_timestep  = false; //only switch this flag once the first timewindow is complete.
   
@@ -2424,12 +2467,12 @@ template <int dim, int n_fe_degree>
 		  reinit_step++;
 		  step++;
 		  
-		  /* //commenting this out as delta_t is no longer being used for anything. 
+		  /* 
 		  if (step % out_interval == 0)
 			cout << "   Update the time step...    " << delta_t[step] << std::endl;
 		  */
 
-		  sim_time += delta_t[step]; //Don't think I need to delete this.
+		  sim_time += delta_t[step]; 
 		  time.increment(); //only increment the preCICE timestep when the time window is complete
 		  
 		  MPI_Barrier(comm);
