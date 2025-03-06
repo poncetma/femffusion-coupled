@@ -101,6 +101,11 @@ namespace Parameters
     std::string write_data_name  = "PowerShape";
 	//Add a config variable to determine if FEMFFUSION needs to read the temperature
 	std::string		read_data_flag = "false"; 
+	//Add the parameters for a reactivity insertion with feedback
+	double t_start = 0.0;
+	double t_end = 0.1; 
+	double rho_perturbation = 0.0;
+	std::string  step_insertion_flag = "false";
 	
     //Add a flag for whether or not to do cell-based coupling? 
 	

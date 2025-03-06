@@ -172,6 +172,28 @@ namespace Parameters
 						read_data_flag,
 						"Read data flag", 
 						Patterns::Selection("true|false"));
+						
+	  prm_precice.add_parameter("Ramp start time",
+						t_start,
+						"Ramp start time", 
+						Patterns::Double());					
+	  
+	  prm_precice.add_parameter("Ramp end time",
+						t_end,
+						"Ramp end time", 
+						Patterns::Double());					
+	  
+	  prm_precice.add_parameter("Reactivity of perturbation",
+						rho_perturbation,
+						"Reactivity of perturbation", 
+						Patterns::Double());
+						
+      prm_precice.add_parameter("Step insertion flag",
+						step_insertion_flag,
+						"Step insertion flag", 
+						Patterns::Selection("true|false"));						
+	  	  							  
+						
 	/*
       prm_precice.add_parameter("Flap location",
                         flap_location,

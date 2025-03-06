@@ -752,7 +752,7 @@ template <int dim>
  * @brief Apply simple temperature feedback (assuming one region sharing all group constants)
  */
 template <int dim>
-  void Perturbation<dim>::apply_temp_feedback (double avg_temperature, double sim_time) 
+  void Perturbation<dim>::apply_temp_feedback (double avg_temperature, double sim_time, double t_start, double t_end, double rho_perturb, bool step_insertion) 
   {	
 	cout << "Temperature perturbation initiated." << std::endl;
 
@@ -764,13 +764,14 @@ template <int dim>
 	double nominal_temperature = 1087.0; //1086.69; //1087.0; //ought to be automaticlly obtained from somewhere, e.g. input file
 	
 	//Update a time-varying external reactivity
-	double t_start = 80.0; //1.0; //200.01 ; //purposely make the transient start a bit late, to be sure that it starts off steady
-	double t_end = 80.0 + 5.0; 
+	//double t_start = 80.0; //1.0; //200.01 ; //purposely make the transient start a bit late, to be sure that it starts off steady
+	//double t_end = 80.0 + 5.0; 	
+	//double rho_perturb = 652.81e-5/2.0;
+	
 	double rho_ext = 0.0;
-	double rho_perturb = 652.81e-5/2.0;
 	
 	
-	bool step_insertion = false;
+	//bool step_insertion = false;
 	
 	//reset avg_temperature back to nominal for first timestep
 	if (sim_time <= t_start) {

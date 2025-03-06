@@ -78,8 +78,8 @@ template <int dim>
     std::vector<std::vector<std::vector<double>>> final_sigma_s;
 	
 	bool load_time; //to check if it's a restart calc
-
-    void init_transient ();
+	
+	void init_transient ();
 
     void get_parameters_from_command_line ();
 
@@ -111,7 +111,7 @@ template <int dim>
 
     void step_change_material (double sim_time);
 	
-	void apply_temp_feedback (double avg_temperature, double sim_time);
+	void apply_temp_feedback (double avg_temperature, double sim_time, double t_start, double t_end, double rho_perturb, bool step_insertion);
 
     void modify_xsec (double sim_time,
     		std::vector<int> mat_chan);

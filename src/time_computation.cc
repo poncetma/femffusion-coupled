@@ -388,7 +388,12 @@ template <int dim, int n_fe_degree>
 	else if (type_perturbation == "Temperature_Feedback")
 	{
 		verbose_cout << "Running transient with temperature feedback." << std::endl;		
-		perturbation.apply_temp_feedback(avg_temperature, sim_time);
+		bool step_insertion;
+		if (adapter.step_insertion_flag=="true")
+		   step_insertion = true;
+	    else
+			step_insertion = false;
+		perturbation.apply_temp_feedback(avg_temperature, sim_time, adapter.t_start, adapter.t_end, adapter.rho_perturbation, step_insertion);
 		verbose_cout << " Done!" << std::endl;
 	}
 	else

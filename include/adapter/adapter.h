@@ -161,6 +161,11 @@ namespace Adapter
 	
 	//add the flag (string) for whether or not to read the temperature field 
 	std::string read_data_flag;
+	//add the rest of the new parameters
+	double t_start;
+	double t_end;
+	double rho_perturbation;
+	std::string step_insertion_flag;
 
   private:
     // preCICE related initializations
@@ -251,9 +256,15 @@ namespace Adapter
               n_mpi_processes)
     //, deal_boundary_interface_id(deal_boundary_interface_id) and this
     , read_data_flag(parameters.read_data_flag) //But add this
+	//and add the rest of the new parameters
+	, t_start(parameters.t_start)
+	, t_end(parameters.t_end)
+	, rho_perturbation(parameters.rho_perturbation)
+	, step_insertion_flag(parameters.step_insertion_flag) //But add this
 	, mesh_name(parameters.mesh_name)
     , read_data_name(parameters.read_data_name)
     , write_data_name(parameters.write_data_name)
+	
     
   {}
 

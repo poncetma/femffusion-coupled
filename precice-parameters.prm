@@ -13,4 +13,11 @@ end
 subsection precice configuration
   set Write data name = myScalar
   set Read data flag = true 
+  
+  set Ramp start time = 80.0
+  set Ramp end time = 85.0
+  set Reactivity of perturbation = 0.00326405
+  
+  set Step insertion flag = false #option to make it a step insertion instead of a ramp
+  
 end
