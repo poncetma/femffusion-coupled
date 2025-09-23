@@ -11,7 +11,7 @@ The Eigenvalues are:
 
  
 Problem File: custom_2D_krusty_unstructured/2D-krusty-hole.prm
-CPU Time: 4.6875e-02 
+CPU Time: 8.5885e-02 
 Equations: DIFFUSION
 Global Refinements: 0 
 Degree of FE: 1 

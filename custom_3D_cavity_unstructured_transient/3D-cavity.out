@@ -7,16 +7,16 @@
                   VERSION   1.0               
 
 The Eigenvalues are: 
-1.170384e+00 
+1.179811e+00 
 
  
 Problem File: custom_3D_cavity_unstructured_transient/3D-cavity.prm
-CPU Time: 6.7188e-01 
+CPU Time: 1.3038e+01 
 Equations: DIFFUSION
 Global Refinements: 0 
-Degree of FE: 1 
-DoFs per Group: 7152 
-Total DoFs: 57216 
+Degree of FE: 2 
+DoFs per Group: 51095 
+Total DoFs: 408760 
 Number of active cells: 5655 
 Mesh Size: 1 1 5 
  
@@ -24,36 +24,36 @@ Mesh Size: 1 1 5
  
 Neutron Power
 Plane 1
- 6.826098e-01 
+ 6.902825e-01 
 Plane 2
- 1.154301e+00 
+ 1.152084e+00 
 Plane 3
- 1.326177e+00 
+ 1.315267e+00 
 Plane 4
- 1.154302e+00 
+ 1.152084e+00 
 Plane 5
- 6.826104e-01 
+ 6.902829e-01 
 
 
 Axial power distribution:
-6.826098e-01 
-1.154301e+00 
-1.326177e+00 
-1.154302e+00 
-6.826104e-01 
+6.902825e-01 
+1.152084e+00 
+1.315267e+00 
+1.152084e+00 
+6.902829e-01 
 
  
 Group 1 flux
 Plane 1
- 1.849058e+01 
+ 1.879024e+01 
 Plane 2
- 2.953348e+01 
+ 2.965970e+01 
 Plane 3
- 3.365200e+01 
+ 3.354098e+01 
 Plane 4
- 2.953349e+01 
+ 2.965972e+01 
 Plane 5
- 1.849060e+01 
+ 1.879026e+01 
 
 
 Group 1  axial flux distribution:
@@ -66,15 +66,15 @@ Group 1  axial flux distribution:
  
 Group 2 flux
 Plane 1
- 2.584497e+01 
+ 2.641152e+01 
 Plane 2
- 4.694757e+01 
+ 4.718042e+01 
 Plane 3
- 5.440750e+01 
+ 5.439965e+01 
 Plane 4
- 4.694760e+01 
+ 4.718044e+01 
 Plane 5
- 2.584500e+01 
+ 2.641153e+01 
 
 
 Group 2  axial flux distribution:
@@ -87,15 +87,15 @@ Group 2  axial flux distribution:
  
 Group 3 flux
 Plane 1
- 6.875568e-01 
+ 7.000097e-01 
 Plane 2
- 1.279520e+00 
+ 1.289587e+00 
 Plane 3
- 1.492501e+00 
+ 1.498958e+00 
 Plane 4
- 1.279521e+00 
+ 1.289588e+00 
 Plane 5
- 6.875574e-01 
+ 7.000099e-01 
 
 
 Group 3  axial flux distribution:
@@ -108,15 +108,15 @@ Group 3  axial flux distribution:
  
 Group 4 flux
 Plane 1
- 2.137009e-02 
+ 2.186569e-02 
 Plane 2
- 3.901794e-02 
+ 3.980385e-02 
 Plane 3
- 4.555924e-02 
+ 4.635583e-02 
 Plane 4
- 3.901796e-02 
+ 3.980387e-02 
 Plane 5
- 2.137011e-02 
+ 2.186570e-02 
 
 
 Group 4  axial flux distribution:
@@ -129,15 +129,15 @@ Group 4  axial flux distribution:
  
 Group 5 flux
 Plane 1
- 1.490753e-03 
+ 2.246560e-03 
 Plane 2
- 2.784919e-03 
+ 3.915479e-03 
 Plane 3
- 3.251084e-03 
+ 4.445395e-03 
 Plane 4
- 2.784920e-03 
+ 3.915481e-03 
 Plane 5
- 1.490754e-03 
+ 2.246563e-03 
 
 
 Group 5  axial flux distribution:
@@ -150,15 +150,15 @@ Group 5  axial flux distribution:
  
 Group 6 flux
 Plane 1
- 2.345083e-04 
+ 5.551695e-04 
 Plane 2
- 4.473028e-04 
+ 9.457045e-04 
 Plane 3
- 5.226564e-04 
+ 1.051695e-03 
 Plane 4
- 4.473028e-04 
+ 9.457051e-04 
 Plane 5
- 2.345083e-04 
+ 5.551709e-04 
 
 
 Group 6  axial flux distribution:
@@ -171,15 +171,15 @@ Group 6  axial flux distribution:
  
 Group 7 flux
 Plane 1
- 3.392983e-05 
+ 9.333775e-05 
 Plane 2
- 6.584483e-05 
+ 1.612466e-04 
 Plane 3
- 7.700154e-05 
+ 1.790509e-04 
 Plane 4
- 6.584483e-05 
+ 1.612468e-04 
 Plane 5
- 3.392982e-05 
+ 9.333796e-05 
 
 
 Group 7  axial flux distribution:
@@ -192,15 +192,15 @@ Group 7  axial flux distribution:
  
 Group 8 flux
 Plane 1
- 2.290906e-06 
+ 6.074635e-06 
 Plane 2
- 4.536199e-06 
+ 1.073941e-05 
 Plane 3
- 5.297834e-06 
+ 1.198208e-05 
 Plane 4
- 4.536197e-06 
+ 1.073942e-05 
 Plane 5
- 2.290904e-06 
+ 6.074644e-06 
 
 
 Group 8  axial flux distribution:
@@ -213,21 +213,3 @@ Group 8  axial flux distribution:
  
 
 
-Time vector
-
- 
-Total Power vector
-
- 
-Error estimation
-
- 
-Delta t
-2.5000000000e-03 
- 
-CPU Time
-2.0468750000e+00 3.5000000000e+00 5.0312500000e+00 6.4687500000e+00 
- 
-Solver Its
-8.0000000000e+00 6.0000000000e+00 6.0000000000e+00 6.0000000000e+00 
- 

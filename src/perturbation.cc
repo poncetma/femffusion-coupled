@@ -752,7 +752,7 @@ template <int dim>
  * @brief Apply simple temperature feedback (assuming one region sharing all group constants)
  */
 template <int dim>
-  void Perturbation<dim>::apply_temp_feedback (double avg_temperature, double sim_time, double t_start, double t_end, double rho_perturb, bool step_insertion) 
+  void Perturbation<dim>::apply_temp_feedback (double avg_temperature, double sim_time, double t_start, double t_end, double rho_perturb, double Tref, bool step_insertion) 
   {	
 	cout << "Temperature perturbation initiated." << std::endl;
 
@@ -761,7 +761,7 @@ template <int dim>
 	std::vector<double> new_xsec(n_groups);
 	//std::vector<std::vector<double>> new_xsec_all(4,std::vector<double>(n_groups));
 	
-	double nominal_temperature = 1087.0; //1086.69; //1087.0; //ought to be automaticlly obtained from somewhere, e.g. input file
+	double nominal_temperature = Tref; //1087.0; //1086.69; //1087.0; //ought to be automaticlly obtained from somewhere, e.g. input file
 	
 	//Update a time-varying external reactivity
 	//double t_start = 80.0; //1.0; //200.01 ; //purposely make the transient start a bit late, to be sure that it starts off steady

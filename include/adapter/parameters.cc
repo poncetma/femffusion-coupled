@@ -188,6 +188,11 @@ namespace Parameters
 						"Reactivity of perturbation", 
 						Patterns::Double());
 						
+	  prm_precice.add_parameter("Reference temperature",
+						Tref,
+						"Reference temperature", 
+						Patterns::Double());
+
       prm_precice.add_parameter("Step insertion flag",
 						step_insertion_flag,
 						"Step insertion flag", 

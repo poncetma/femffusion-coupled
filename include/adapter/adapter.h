@@ -165,6 +165,7 @@ namespace Adapter
 	double t_start;
 	double t_end;
 	double rho_perturbation;
+	double Tref;
 	std::string step_insertion_flag;
 
   private:
@@ -260,6 +261,7 @@ namespace Adapter
 	, t_start(parameters.t_start)
 	, t_end(parameters.t_end)
 	, rho_perturbation(parameters.rho_perturbation)
+	, Tref(parameters.Tref)
 	, step_insertion_flag(parameters.step_insertion_flag) //But add this
 	, mesh_name(parameters.mesh_name)
     , read_data_name(parameters.read_data_name)

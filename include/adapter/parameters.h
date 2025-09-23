@@ -105,6 +105,7 @@ namespace Parameters
 	double t_start = 0.0;
 	double t_end = 0.1; 
 	double rho_perturbation = 0.0;
+	double Tref = 1087.0; //Reference temperature for computing XS perturbation
 	std::string  step_insertion_flag = "false";
 	
     //Add a flag for whether or not to do cell-based coupling? 

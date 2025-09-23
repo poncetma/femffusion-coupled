@@ -29,7 +29,8 @@ set Output_Filename     = custom_3D_cavity_unstructured_transient/3D-cavity.out
 set N_Refinements       = 0
 
 # Finite element Degree
-set FE_Degree           = 1
+#set FE_Degree           = 1
+set FE_Degree           = 2
 
 #
 # GEOMETRY

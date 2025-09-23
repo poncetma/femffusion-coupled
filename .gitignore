@@ -3,3 +3,6 @@ femffusion
 *.vtk
 *.foam
 *.eps
+krusty*
+custom*
+OpenFOAM*

@@ -3,10 +3,10 @@ subsection Time
   #set End time              = 10
 
   # Time step size
-  set Time step size        = 0.01 #1e-9 #0.0001 #0.0025
+  set Time step size        = 0.01 #0.05 #0.01 
 
   # Write results every x timesteps
-  set Output interval       = 1
+  set Output interval       = 10
 
 end
 
@@ -14,9 +14,11 @@ subsection precice configuration
   set Write data name = myScalar
   set Read data flag = true 
   
-  set Ramp start time = 80.0
+  set Ramp start time = 0.0
   set Ramp end time = 85.0
-  set Reactivity of perturbation = 0.00326405
+  set Reactivity of perturbation = 0.0 #0.00326405
+
+  set Reference temperature = 1086.72 #Set to minimise the drift of the pseudotransient
   
   set Step insertion flag = false #option to make it a step insertion instead of a ramp
   

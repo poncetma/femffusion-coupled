@@ -52,7 +52,7 @@
     <write-data name="Temperature" mesh = "TH-Mesh-2" />	
   </participant>
 
-  <m2n:sockets acceptor="FEMFFUSION" connector="TH" exchange-directory="/home/marito/femffusion-github-coupled" />
+  <m2n:sockets acceptor="FEMFFUSION" connector="TH" exchange-directory="/afs/psi.ch/project/stars/workspace/RND/SB-RND-ACT-011-24/WP2/PM41/FEMFFUSION/femffusion-coupled" />
 <!--
   <coupling-scheme:serial-explicit>
     <time-window-size value="0.0001" />
@@ -66,12 +66,12 @@
   <coupling-scheme:serial-implicit>
   <participants first="TH" second="FEMFFUSION"/>
   <time-window-size value="0.01" />
-  <max-time value="5.0" />  
+  <max-time value="0.01" />  
   <exchange data="myScalar" mesh="FF-Mesh" from="FEMFFUSION" to="TH" />    
   <exchange data="Temperature" mesh="FF-Mesh" from="TH" to="FEMFFUSION" /> 
-  <max-iterations value="20"/>
-  <relative-convergence-measure limit="1e-8" data="myScalar" mesh="FF-Mesh"/>
-  <relative-convergence-measure limit="1e-8" data="Temperature" mesh="FF-Mesh"/>  
+  <max-iterations value="60"/>
+  <relative-convergence-measure limit="1e-6" data="myScalar" mesh="FF-Mesh"/>
+  <relative-convergence-measure limit="1e-6" data="Temperature" mesh="FF-Mesh"/>  
 
 
 

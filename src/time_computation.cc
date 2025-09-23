@@ -393,7 +393,7 @@ template <int dim, int n_fe_degree>
 		   step_insertion = true;
 	    else
 			step_insertion = false;
-		perturbation.apply_temp_feedback(avg_temperature, sim_time, adapter.t_start, adapter.t_end, adapter.rho_perturbation, step_insertion);
+		perturbation.apply_temp_feedback(avg_temperature, sim_time, adapter.t_start, adapter.t_end, adapter.rho_perturbation, adapter.Tref, step_insertion);
 		verbose_cout << " Done!" << std::endl;
 	}
 	else
