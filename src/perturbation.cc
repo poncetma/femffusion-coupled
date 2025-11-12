@@ -761,14 +761,17 @@ template <int dim>
 	std::vector<double> new_xsec(n_groups);
 	//std::vector<std::vector<double>> new_xsec_all(4,std::vector<double>(n_groups));
 	
-	double nominal_temperature = Tref; //1087.0; //1086.69; //1087.0; //ought to be automaticlly obtained from somewhere, e.g. input file
-	
+	double nominal_temperature = Tref; //1087.0; //1086.69; //1087.0; //ought to be automatically obtained from somewhere, e.g. input file
+	cout << "The nominal temperature (Tref) is: " << nominal_temperature << std::endl;
+        cout << "The avg temperature used is: " << avg_temperature << std::endl;
+
 	//Update a time-varying external reactivity
 	//double t_start = 80.0; //1.0; //200.01 ; //purposely make the transient start a bit late, to be sure that it starts off steady
 	//double t_end = 80.0 + 5.0; 	
 	//double rho_perturb = 652.81e-5/2.0;
 	
 	double rho_ext = 0.0;
+	double feedback_coeff = -3.52974/100.0; //-0.1;
 	
 	
 	//bool step_insertion = false;
@@ -813,7 +816,7 @@ template <int dim>
 					
 					//Replicating what happens in htgrFoam when starting from a pseudo transient. xsec_init here is already adjusted by a keff that corresponds to no feedback. 
 					//So we apply the same correction for the feedback term. Then the reactivity insertion goes on top of everything					
-					new_xsec[ng] = (1.0 + rho_ext)*( xsec_init[ng][nm] + (1/materials.keff)*(-0.1)*(avg_temperature-nominal_temperature) ) ;  
+					new_xsec[ng] = (1.0 + rho_ext)*( xsec_init[ng][nm] + (1/materials.keff)*(feedback_coeff)*(avg_temperature-nominal_temperature) ) ;  
 				}
 				else {
 					//new_xsec[ng] = xsec_init[ng][nm];

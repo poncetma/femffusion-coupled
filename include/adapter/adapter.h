@@ -659,7 +659,7 @@ namespace Adapter
     Time &                     time_class)
   {
     // In case we need to reload a state, we just take the internally stored
-    // data vectors and write then in to the input data
+    // data vectors and write them in to the input data
     if (precice.requiresReadingCheckpoint())
       {
         Assert(state_variables.size() == old_state_data.size(),

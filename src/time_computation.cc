@@ -2250,7 +2250,7 @@ template <int dim, int n_fe_degree>
 	  }
 	  else {
 		  cout << "Selected one-way coupling only." << std::endl;
-		  avg_temperature = 1087; //set this to the reference temperature used in the temperature feedback function of perturbation.cc
+		  avg_temperature = adapter.Tref; //1087; //set this to the reference temperature used in the temperature feedback function of perturbation.cc
 	  }
 	  //
 	  
@@ -2379,12 +2379,13 @@ template <int dim, int n_fe_degree>
 		  
 		  std::cout << "computed total fissile volume: " << fissile_volume << " cm3" << std::endl;
 		  /*
-		  Normalise the power density field so it has an average value of 1.0 and then scale it by the
+		  Normalise the power density field and then scale it by the
 		  relative power increase. Or equivalently, just normalise it to the first power_total. 
 		  Then OF or whichever thermal solver can just multiply the field by the nominal power and divide
 	      by its own computed fissile volume to get the true power density.
 		  */
-		  normalize_vector(power_density, (power_total_initial/fissile_volume)); 
+		  
+                  //normalize_vector(power_density, (power_total_initial/fissile_volume));  //Don't normalise anymore. Allow this to be handled by the OF solver. 
 		  
 		 
 		  std::cout<< "First few values of power_density (normalised): " 
